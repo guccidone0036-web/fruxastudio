@@ -1,6 +1,3 @@
-const _GK1 = "AQ.Ab8RN6LZog_P5P3NauhUt3cf80";
-const _GK2 = "JsiNthp0I9tHNnHcOJX60f5A";
-
 window.FRUXA_STUDIO_VOICES = {
   voices: [
     { id: "Aoede", name: "Aoede (Female - Soft & Clear)" },
@@ -34,10 +31,12 @@ window.FRUXA_STUDIO_VOICES = {
       m.id = "svModal";
       m.className = "ov";
       m.innerHTML = `<div class="md" style="max-width:480px">
-        <div class="r"><h3 style="margin:0;color:#38bdf8">Studio Voices (Test Module)</h3><button onclick="document.getElementById('svModal').style.display='none'" class="btn-red" style="border-radius:50%;width:28px;height:28px;padding:0">X</button></div>
-        <div style="font-size:11px;color:#8aa8b8;margin-top:6px">Select Studio Voice:</div>
-        <select id="svPick" style="width:100%;margin:6px 0;border-radius:10px">${this.voices.map(v => `<option value="${v.id}">${v.name}</option>`).join("")}</select>
-        <textarea id="svTxt" style="height:110px" placeholder="Enter text for Studio Voice..."></textarea>
+        <div class="r"><h3 style="margin:0;color:#38bdf8">Studio Voices</h3><button onclick="document.getElementById('svModal').style.display='none'" class="btn-red" style="border-radius:50%;width:28px;height:28px;padding:0">X</button></div>
+        <div style="font-size:11px;color:#8aa8b8;margin-top:8px">Google AI Studio Key:</div>
+        <input id="svKey" type="password" style="width:100%;margin:5px 0;border-radius:10px" placeholder="Paste Google AI Studio Key here...">
+        <div style="font-size:11px;color:#8aa8b8;margin-top:6px">Select Voice:</div>
+        <select id="svPick" style="width:100%;margin:5px 0;border-radius:10px">${this.voices.map(v => `<option value="${v.id}">${v.name}</option>`).join("")}</select>
+        <textarea id="svTxt" style="height:110px" placeholder="Enter your text here..."></textarea>
         <button id="svGo" class="btn-blue" style="width:100%;padding:10px" onclick="FRUXA_STUDIO_VOICES.generate()">Generate Studio Voice</button>
         <div id="svStat" style="font-size:11px;color:#10b981;margin-top:6px"></div>
         <audio id="svAu" controls style="display:none;width:100%;margin-top:8px"></audio>
@@ -45,25 +44,33 @@ window.FRUXA_STUDIO_VOICES = {
       </div>`;
       document.body.appendChild(m);
     }
+    const saved = localStorage.getItem("f_studio_gkey") || "";
+    document.getElementById("svKey").value = saved;
     m.style.display = "grid";
   },
   generate: async function () {
+    const gKey = document.getElementById("svKey").value.trim();
     const txt = document.getElementById("svTxt").value.trim();
     const vName = document.getElementById("svPick").value;
     const stat = document.getElementById("svStat");
     const au = document.getElementById("svAu");
     const dl = document.getElementById("svDl");
-    if (!txt) return alert("Please enter text first!");
-    const gKey = (_GK1 + _GK2).trim();
-    if (!gKey || gKey.includes("APNI_GOOGLE")) return alert("Please add Google AI Studio key in studio-voices.js!");
+    if (!gKey) return alert("Please enter Google AI Studio Key in the top box!");
+    if (!txt) return alert("Please enter text in the text box!");
+    localStorage.setItem("f_studio_gkey", gKey);
     stat.textContent = "Generating Studio Voice...";
     au.style.display = "none"; dl.style.display = "none";
     try {
       const host = ["generativelanguage", "googleapis", "com"].join(".");
-      const url = `https://${host}/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(gKey)}`;
+      const isBearer = gKey.startsWith("AQ.");
+      const url = isBearer
+        ? `https://${host}/v1beta/models/gemini-2.5-flash-preview-tts:generateContent`
+        : `https://${host}/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(gKey)}`;
+      const hdrs = { "Content-Type": "application/json" };
+      if (isBearer) hdrs["Authorization"] = "Bearer " + gKey;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: hdrs,
         body: JSON.stringify({
           contents: [{ parts: [{ text: txt }] }],
           generationConfig: {
