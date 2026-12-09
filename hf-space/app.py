@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import requests
 import numpy as np
@@ -6,13 +7,13 @@ import torch
 import gradio as gr
 import spaces
 
-# The official Hindi Space keeps the Chatterbox source under ./chatterbox.
-# Duplicate the official Hindi Space first so that this source directory is present.
+# Keep the official Hindi Space's bundled chatterbox/ source directory.
 from chatterbox.src.chatterbox.tts import ChatterboxTTS
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL = None
 
+# These are the 22 reference recordings already stored in Fruxa Studio.
 VOICE_FILES = {
     "Shima": "01_shima_child_girl.mp3",
     "Diya": "02_diya_child_girl.mp3",
@@ -43,76 +44,134 @@ VOICE_BASE = (
     "fruxastudio/main/voices/"
 )
 
+# User-selected natural/realistic baseline from the Hindi demo.
+EXAGGERATION = 0.35
+CFG_WEIGHT = 0.5
+TEMPERATURE = 0.1
+RANDOM_SEED = 4
+MAX_CHARS = 3000
+CHUNK_CHARS = 220
+
+
 def get_model():
     global MODEL
     if MODEL is None:
         MODEL = ChatterboxTTS.from_pretrained(DEVICE)
     return MODEL
 
+
 def get_reference_path(voice_name):
     filename = VOICE_FILES.get(voice_name)
     if not filename:
-        raise gr.Error("Please select a valid reference voice.")
+        raise gr.Error("Please select one of the 22 reference voices.")
+
     target = os.path.join(tempfile.gettempdir(), filename)
     if not os.path.exists(target) or os.path.getsize(target) == 0:
-        response = requests.get(VOICE_BASE + filename, timeout=45)
+        response = requests.get(VOICE_BASE + filename, timeout=60)
         response.raise_for_status()
         with open(target, "wb") as f:
             f.write(response.content)
     return target
 
+
+def split_text(text, max_chars=CHUNK_CHARS):
+    """Split long Hindi text at sentence/word boundaries for stable inference."""
+    sentences = re.split(r"(?<=[।.!?])\\s+", text)
+    chunks = []
+    current = ""
+
+    for sentence in sentences:
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        while len(sentence) > max_chars:
+            cut = sentence.rfind(" ", 0, max_chars + 1)
+            if cut <= 0:
+                cut = max_chars
+            piece, sentence = sentence[:cut].strip(), sentence[cut:].strip()
+            if piece:
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(piece)
+
+        if not sentence:
+            continue
+        candidate = (current + " " + sentence).strip()
+        if len(candidate) <= max_chars:
+            current = candidate
+        else:
+            if current:
+                chunks.append(current)
+            current = sentence
+
+    if current:
+        chunks.append(current)
+    return chunks
+
+
 @spaces.GPU
-def generate_audio(text, voice_name, expressiveness):
+def generate_audio(text, voice_name):
     text = (text or "").strip()
     if not text:
         raise gr.Error("Please enter Hindi text.")
-    if len(text) > 300:
-        raise gr.Error("This first test supports up to 300 characters.")
+    if len(text) > MAX_CHARS:
+        raise gr.Error("Maximum 3000 characters are allowed.")
+
     reference_path = get_reference_path(voice_name)
     model = get_model()
-    wav = model.generate(
-        text,
-        audio_prompt_path=reference_path,
-        exaggeration=float(expressiveness),
-        temperature=0.8,
-        cfg_weight=0.5,
-    )
-    audio = wav.squeeze(0).detach().cpu().numpy()
-    return (model.sr, audio)
+    chunks = split_text(text)
+    generated = []
 
-with gr.Blocks(title="Fruxa Studio — Hindi Voice Test") as demo:
+    # Fixed seed and the exact values selected by the user.
+    torch.manual_seed(RANDOM_SEED)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(RANDOM_SEED)
+
+    for part in chunks:
+        wav = model.generate(
+            part,
+            audio_prompt_path=reference_path,
+            exaggeration=EXAGGERATION,
+            temperature=TEMPERATURE,
+            cfg_weight=CFG_WEIGHT,
+        )
+        generated.append(wav.detach().cpu().reshape(-1))
+
+    combined = torch.cat(generated).numpy().astype(np.float32)
+    return (model.sr, combined)
+
+
+with gr.Blocks(title="Fruxa Studio — 22 Hindi Voices") as demo:
     gr.Markdown(
-        "# Fruxa Studio — Hindi Voice Test\n"
-        "Private test backend for the 22 reference voices. "
-        "Use only voices you own or have permission to use."
+        "# Fruxa Studio — 22 Hindi Reference Voices\\n"
+        "Choose one of the 22 reference voices and enter Hindi dialogue. "
+        "Use only recordings you own or have permission to use."
     )
     with gr.Row():
         with gr.Column():
             text_input = gr.Textbox(
-                label="Hindi text (maximum 300 characters)",
+                label="Hindi text (maximum 3000 characters)",
                 value="नमस्ते दोस्तों, मेरा नाम शिमा है।",
-                lines=4,
-                max_lines=6,
+                lines=6,
+                max_lines=12,
             )
             voice_input = gr.Dropdown(
                 choices=list(VOICE_FILES.keys()),
                 value="Shima",
-                label="Reference voice",
+                label="Choose reference voice (22 available)",
             )
-            expressiveness = gr.Slider(
-                minimum=0.25,
-                maximum=1.0,
-                value=0.5,
-                step=0.05,
-                label="Expressiveness (not an emotion selector)",
-            )
-            run_button = gr.Button("Generate test audio", variant="primary")
+            run_button = gr.Button("Generate audio", variant="primary")
         with gr.Column():
             output_audio = gr.Audio(label="Generated Hindi audio", type="numpy")
+    gr.Markdown(
+        "Natural baseline: Exaggeration 0.35 · CFG/Pace 0.5 · "
+        "Temperature 0.1 · Seed 4"
+    )
     run_button.click(
         fn=generate_audio,
-        inputs=[text_input, voice_input, expressiveness],
+        inputs=[text_input, voice_input],
         outputs=output_audio,
     )
 
-demo.queue(max_size=8).launch()
+demo.queue(max_size=4).launch()
