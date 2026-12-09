@@ -60,35 +60,43 @@ window.FRUXA_ENGINE = {
     return new Blob([ab], { type: "audio/wav" });
   },
   generateSequential: async function (dialogues, speakerMap, allVoices, fishKey, onProgress) {
-    const endpoint = window.FRUXA_SERVERS.getActiveUrl();
+    const srvList = window.FRUXA_SERVERS.getActiveServers();
     const rawBase = window.FRUXA_SERVERS.voiceRawFolder;
     const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
-    const pcmChunks = [];
-    for (let i = 0; i < dialogues.length; i++) {
-      const item = dialogues[i];
-      const vIdx = speakerMap[item.s] != null ? speakerMap[item.s] : 0;
-      const v = allVoices[vIdx] || allVoices[0];
-      const cleanTxt = item.t.replace(/[।|]+/g, ", ");
-      const finalTxt = item.e ? `(${item.e}) ${cleanTxt}` : cleanTxt;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          key: fishKey,
-          text: finalTxt,
-          ref_url: v.file ? rawBase + v.file : "",
-          ref_b64: v.data || ""
-        })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Server Error on Speaker: " + item.s);
+    const pcmChunks = new Array(dialogues.length);
+    let next = 0, done = 0;
+    const workersCount = Math.min(window.FRUXA_SERVERS.parallelWorkers || 3, dialogues.length);
+    const runWorker = async (wId) => {
+      while (next < dialogues.length) {
+        const idx = next++;
+        const item = dialogues[idx];
+        const vIdx = speakerMap[item.s] != null ? speakerMap[item.s] : 0;
+        const v = allVoices[vIdx] || allVoices[0];
+        const cleanTxt = item.t.replace(/[।|]+/g, ", ");
+        const finalTxt = item.e ? `(${item.e}) ${cleanTxt}` : cleanTxt;
+        const ep = srvList[(idx + wId) % srvList.length].url;
+        const res = await fetch(ep, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: fishKey,
+            text: finalTxt,
+            ref_url: v.file ? rawBase + v.file : "",
+            ref_b64: v.data || ""
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "Server Error on Speaker: " + item.s);
+        }
+        const ab = await res.arrayBuffer();
+        const dec = await ac.decodeAudioData(ab);
+        pcmChunks[idx] = dec.getChannelData(0);
+        done++;
+        onProgress(done, dialogues.length, item.s);
       }
-      const ab = await res.arrayBuffer();
-      const dec = await ac.decodeAudioData(ab);
-      pcmChunks.push(dec.getChannelData(0));
-      onProgress(i + 1, dialogues.length, item.s);
-    }
+    };
+    await Promise.all(Array.from({ length: workersCount }, (_, k) => runWorker(k)));
     return pcmChunks;
   }
 };
