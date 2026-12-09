@@ -1,5 +1,5 @@
-const _GK1 = "APNI_GOOGLE_KEY_KA_PEHLA_HISSA";
-const _GK2 = "APNI_GOOGLE_KEY_KA_DOOSRA_HISSA";
+const _GK1 = "AQ.Ab8RN6LZog_P5P3NauhUt3cf80";
+const _GK2 = "JsiNthp0I9tHNnHcOJX60f5A";
 
 window.FRUXA_STUDIO_VOICES = {
   voices: [
