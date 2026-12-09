@@ -19,21 +19,25 @@ class handler(BaseHTTPRequestHandler):
         err_msg = ""
         try:
             if not key:
-                raise Exception("API Key missing! Upar Fish API button mein key dalein.")
+                raise Exception("API Key missing! Owner panel mein Fish API key dalein.")
+            raw_bytes = b""
             if ref_b64:
-                raw_b64 = ref_b64.split(",", 1)[-1]
+                raw_bytes = base64.b64decode(ref_b64.split(",", 1)[-1])
             elif ref_url:
-                raw_bytes = urllib.request.urlopen(ref_url, timeout=15).read()
-                raw_b64 = base64.b64encode(raw_bytes).decode("ascii")
-            else:
-                raw_b64 = ""
+                req_u = urllib.request.Request(ref_url, headers={"User-Agent": "Mozilla/5.0"})
+                raw_bytes = urllib.request.urlopen(req_u, timeout=15).read()
+
+            if raw_bytes and len(raw_bytes) < 65000:
+                raw_bytes = raw_bytes * 3
+
+            raw_b64 = base64.b64encode(raw_bytes).decode("ascii") if raw_bytes else ""
 
             payload_obj = {
                 "text": text,
                 "format": "mp3"
             }
             if raw_b64:
-                payload_obj["references"] = [{"audio": raw_b64, "text": ""}]
+                payload_obj["references"] = [{"audio": raw_b64, "text": "नमस्ते दोस्तों यह मेरी असली आवाज़ है"}]
 
             data = json.dumps(payload_obj).encode("utf-8")
             api_endpoint = "https://" + ".".join(["api", "fish", "audio"]) + "/v1/tts"
@@ -62,4 +66,4 @@ class handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(json.dumps({"error": str(e)}).encode())
-              
+            
