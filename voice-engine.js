@@ -1,4 +1,5 @@
 window.FRUXA_ENGINE = {
+  refCache: {},
   parseScript: function (rawText) {
     const dialogues = [];
     const speakers = {};
@@ -36,8 +37,8 @@ window.FRUXA_ENGINE = {
     });
     return { dialogues, speakerList: Object.keys(speakers) };
   },
-  buildWav: function (chunks, gapMs) {
-    const sr = 24000;
+  buildWav: function (chunks, gapMs, sampleRate) {
+    const sr = sampleRate || 24000;
     const gapSamples = Math.round(sr * (gapMs / 1000));
     const total = chunks.reduce((a, b) => a + b.length, 0) + Math.max(0, chunks.length - 1) * gapSamples;
     const out = new Float32Array(total);
@@ -59,6 +60,32 @@ window.FRUXA_ENGINE = {
     }
     return new Blob([ab], { type: "audio/wav" });
   },
+  prepareUniversalRefB64: async function (v, rawBase) {
+    const cacheKey = v.data ? v.data.slice(0, 60) : (rawBase + v.file);
+    if (this.refCache[cacheKey]) return this.refCache[cacheKey];
+    const srcUrl = v.data ? v.data : (rawBase + v.file);
+    const resp = await fetch(srcUrl);
+    const ab = await resp.arrayBuffer();
+    const refAc = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+    const dec = await refAc.decodeAudioData(ab);
+    let ch = dec.getChannelData(0);
+    const minSamples = 44100 * 6;
+    while (ch.length < minSamples) {
+      const next = new Float32Array(ch.length * 2);
+      next.set(ch, 0);
+      next.set(ch, ch.length);
+      ch = next;
+    }
+    if (ch.length > 44100 * 15) ch = ch.slice(0, 44100 * 15);
+    const wavBlob = this.buildWav([ch], 0, 44100);
+    const b64 = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(wavBlob);
+    });
+    this.refCache[cacheKey] = b64;
+    return b64;
+  },
   generateSequential: async function (dialogues, speakerMap, allVoices, fishKey, onProgress) {
     const srvList = window.FRUXA_SERVERS.getActiveServers();
     const rawBase = window.FRUXA_SERVERS.voiceRawFolder;
@@ -74,6 +101,7 @@ window.FRUXA_ENGINE = {
         const v = allVoices[vIdx] || allVoices[0];
         const cleanTxt = item.t.replace(/[।|]+/g, ", ");
         const finalTxt = item.e ? `(${item.e}) ${cleanTxt}` : cleanTxt;
+        const universalB64 = await this.prepareUniversalRefB64(v, rawBase);
         const ep = srvList[(idx + wId) % srvList.length].url;
         const res = await fetch(ep, {
           method: "POST",
@@ -81,8 +109,8 @@ window.FRUXA_ENGINE = {
           body: JSON.stringify({
             key: fishKey,
             text: finalTxt,
-            ref_url: v.file ? rawBase + v.file : "",
-            ref_b64: v.data || ""
+            ref_url: "",
+            ref_b64: universalB64
           })
         });
         if (!res.ok) {
