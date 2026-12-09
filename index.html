@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fruxa Voice Studio</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;background:#061015;color:#e6f4f1;padding:10px}
+.w{max-width:940px;margin:auto}
+.c{background:#0b1920;border:1px solid #16303d;border-radius:14px;padding:13px;margin-bottom:11px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.r{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+button,select,input,textarea{background:#10232d;color:#e6f4f1;border:1px solid #1c3b4b;padding:6px 12px;border-radius:18px;font-size:12px;cursor:pointer;transition:.15s}
+button:hover{filter:brightness(1.12)}
+.btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#032217;border:none;font-weight:700}
+.btn-blue{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border:none;font-weight:700}
+.btn-orange{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;font-weight:700}
+.btn-purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;font-weight:700}
+.btn-red{background:#2b1218;color:#f87171;border:1px solid #7f1d1d;font-weight:600}
+.e{background:#0c2b24;color:#10b981;border:1px solid #154c3f;border-radius:16px;padding:4px 9px;font-size:11px}
+textarea{width:100%;height:185px;background:#040b0f;color:#f0fdf4;border:1px solid #173442;border-radius:12px;padding:11px;margin:8px 0;font-size:13px;line-height:1.5;resize:vertical}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.sbox{background:#071319;border:1px solid #152e3b;border-radius:10px;padding:8px 10px}
+.sbox small{display:block;font-size:10px;color:#7ca1b2;text-transform:uppercase;letter-spacing:.5px}
+.sbox b{font-size:15px;color:#10b981}
+.cast{display:flex;justify-content:space-between;align-items:center;background:#09171e;border:1px solid #173544;padding:9px 12px;border-radius:12px;margin-top:7px;gap:6px}
+.ov{position:fixed;inset:0;background:rgba(3,8,12,.94);display:grid;place-items:center;padding:12px;z-index:9;overflow-y:auto}
+.md{background:#0b1920;border:1px solid #1b3a4b;border-radius:16px;max-width:680px;width:100%;padding:15px;max-height:90vh;overflow-y:auto}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;margin-top:10px}
+.vcard{background:#10232d;border:1px solid #1e3e4f;border-radius:12px;padding:10px}
+.pill{background:#10232d;border:1px solid #1e3e4f;padding:4px 10px;border-radius:16px;font-size:11px}
+.pill.act{background:#10b981;color:#032217;font-weight:700;border:none}
+.pb{width:100%;height:8px;background:#040b0f;border-radius:9px;overflow:hidden;margin-top:6px}.pf{height:100%;width:0%;background:#10b981;transition:.2s}
+.tag{background:#10232d;border:1px solid #10b981;color:#10b981;padding:4px 9px;border-radius:14px;font-size:11px;display:inline-flex;align-items:center;gap:6px;margin:3px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;font-size:12px;color:#8aa8b8}
+a{color:#10b981;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="lb" class="ov"><div class="md" style="max-width:380px"><h3 style="margin-top:0;color:#10b981">Fruxa Voice Studio Login</h3><input id="lu" style="width:100%;margin:6px 0;padding:10px;border-radius:10px" placeholder="Name or Email"><input id="lp" style="width:100%;margin:6px 0;padding:10px;border-radius:10px" type="password" placeholder="Password"><button class="btn-green" style="width:100%;padding:10px;margin-top:4px" onclick="login()">Login Now</button></div></div>
+<div id="tb" class="ov" style="display:none"><div class="md" style="max-width:420px"><h3 style="margin-top:0;color:#10b981">Terms & Policies</h3><p style="font-size:12px;color:#cbd5e1;line-height:1.5">1. Fruxa Voice Studio — Original Reference Multi-Speaker Studio + 8K Upscaler + Auto ZIP Backup.<br>2. Support: +91 6283277025.</p><button class="btn-green" style="width:100%" onclick="tb.style.display='none'">Close</button></div></div>
+<div id="vm" class="ov" style="display:none"><div class="md">
+  <div class="r"><b style="font-size:14px">Select Voice for <span id="vmSpk" style="color:#10b981">Narrator</span></b><button onclick="vm.style.display='none'" class="btn-red" style="border-radius:50%;width:28px;height:28px;padding:0">X</button></div>
+  <div class="r" style="margin:8px 0"><div class="r"><button class="pill act" onclick="setG('All',this)">All</button><button class="pill" onclick="setG('Female',this)">Female</button><button class="pill" onclick="setG('Male',this)">Male</button><button class="pill" onclick="setG('Clone',this)">Cloned</button></div><input id="vSearch" oninput="renderVModal()" placeholder="Search voice..." style="width:145px"></div>
+  <div class="r" style="justify-content:flex-start;margin-bottom:6px"><button class="pill act" onclick="setCat('All',this)">All</button><button class="pill" onclick="setCat('Child Girl',this)">Child Girl</button><button class="pill" onclick="setCat('Young Woman',this)">Young Woman</button><button class="pill" onclick="setCat('Adult Woman',this)">Adult Woman</button><button class="pill" onclick="setCat('Young Boy',this)">Young Boy</button><button class="pill" onclick="setCat('Young Man',this)">Young Man</button><button class="pill" onclick="setCat('Adult Man',this)">Adult Man</button><button class="pill" onclick="setCat('Senior Man',this)">Senior Man</button></div>
+  <div id="vGrid" class="vgrid"></div>
+</div></div>
+<div id="cm" class="ov" style="display:none"><div class="md" style="max-width:420px">
+  <h3 style="margin:0 0 8px;color:#10b981">Custom Voice Studio</h3>
+  <input id="cn" style="width:100%;margin:5px 0;border-radius:10px" placeholder="Voice Name">
+  <select id="cb" style="width:100%;margin:5px 0;border-radius:10px"><option value="Female">Female</option><option value="Male">Male</option></select>
+  <div class="r" style="margin:8px 0"><label class="btn-blue" style="padding:7px 12px;border-radius:18px;font-size:12px;cursor:pointer">Upload Audio<input type="file" id="cf" accept="audio/*" hidden></label><button id="rb" class="btn-red" onclick="toggleRec()">Record Mic</button></div>
+  <div id="cs" style="font-size:11px;color:#10b981;margin:4px 0">Upload or record 5-15s clean audio sample...</div>
+  <div class="r" style="margin-top:10px"><button onclick="cm.style.display='none'">Cancel</button><button class="btn-green" onclick="saveClone()">Save Voice</button></div>
+</div></div>
+<div id="um" class="ov" style="display:none"><div class="md" style="max-width:480px">
+  <div class="r"><h3 style="margin:0;color:#f97316">8K Image Upscaler</h3><button onclick="um.style.display='none'" class="btn-red" style="border-radius:50%;width:28px;height:28px;padding:0">X</button></div>
+  <input type="file" id="uFile" accept="image/*" style="width:100%;margin:8px 0;border-radius:10px">
+  <div class="r" style="margin-bottom:8px"><select id="uRes" style="width:48%"><option value="3840">4K Ultra-HD (3840px)</option><option value="7680" selected>8K Extreme-HD (7680px)</option></select><select id="uSharp" style="width:48%"><option value="1">Natural Clarity</option><option value="2" selected>High Detail</option><option value="3">Max Crisp 8K</option></select></div>
+  <button onclick="FRUXA_UPSCALER.run(uFile,uRes,uSharp,uStat,uPrev,uDl)" class="btn-orange" style="width:100%;padding:10px">Upscale to 8K</button>
+  <div id="uStat" style="font-size:11px;color:#10b981;margin-top:6px"></div>
+  <img id="uPrev" style="display:none;width:100%;max-height:220px;object-fit:contain;margin-top:6px;border-radius:10px;border:1px solid #1c3b4b">
+  <a id="uDl" download="fruxa-8k.png" style="display:none"><button class="btn-green" style="width:100%;margin-top:8px;padding:9px">Download 8K PNG</button></a>
+</div></div>
+<div id="hm" class="ov" style="display:none"><div class="md"><div class="r"><b style="color:#38bdf8">Saved Script History</b><button onclick="hm.style.display='none'">Close</button></div><div id="hList" style="margin-top:8px;font-size:12px"></div></div></div>
+<div id="om" class="ov" style="display:none"><div class="md" style="max-width:440px">
+  <div class="r"><h3 style="margin:0;color:#8b5cf6">Owner Settings</h3><button onclick="om.style.display='none'" class="btn-red" style="border-radius:50%;width:28px;height:28px;padding:0">X</button></div>
+  <div style="font-size:11px;color:#8aa8b8;margin-top:8px">Private Fish Audio Key (Only Owner):</div>
+  <input id="oFish" style="width:100%;margin:5px 0;border-radius:10px" placeholder="sk-fish-...">
+  <div style="font-size:11px;color:#8aa8b8;margin-top:8px">GitHub Token (For Auto ZIP Backup inside Repo):</div>
+  <input id="oGh" type="password" style="width:100%;margin:5px 0;border-radius:10px" placeholder="ghp_...">
+  <div class="r" style="margin-top:10px"><button class="btn-purple" onclick="FRUXA_BACKUP.saveToGitHub(oGh.value.trim(),false)">Save ZIP Backup Now</button><button class="btn-green" onclick="saveOwner()">Save Settings</button></div>
+</div></div>
+  <div class="w">
+  <div class="c r"><div><b id="brandName" style="font-size:15px">Fruxa Voice Studio</b> <small id="brandTag" style="color:#10b981;font-size:10px">MULTI-SPEAKER • ORIGINAL VOICES</small></div><div class="r"><button data-btn="history" class="btn-blue" onclick="openHist()">History</button><button data-btn="voiceClone" class="btn-green" onclick="openClone()">Voice Clone</button><button data-btn="upscaler" class="btn-orange" onclick="um.style.display='grid'">8K Upscaler</button><button id="ownerBtn" data-btn="backup" class="btn-purple" style="display:none" onclick="openOwner()">Owner</button><button data-btn="logout" class="btn-red" onclick="logout()">Logout</button></div></div>
+  <div id="clBox" class="c" style="display:none"><div class="r"><b style="font-size:12px">Saved Clones (<span id="ccnt">0</span>):</b><button class="btn-green" onclick="openClone()">Add Clone</button></div><div id="clList" style="margin-top:5px"></div></div>
+  <div class="c">
+    <div class="r"><b>Script Editor</b><div class="r"><label style="background:#10232d;border:1px solid #1c3b4b;padding:6px 12px;border-radius:18px;font-size:12px;cursor:pointer">Upload .txt<input type="file" id="fi" accept=".txt" hidden></label><button data-btn="downloadTxt" onclick="dlTxt()">Download .txt</button><button data-btn="clear" class="btn-red" onclick="clr()">Clear</button></div></div>
+    <div class="r" style="justify-content:flex-start;margin-top:8px"><button class="e" onclick="emo('[happy]')">[happy]</button><button class="e" onclick="emo('[sad]')">[sad]</button><button class="e" onclick="emo('[angry]')">[angry]</button><button class="e" onclick="emo('[excited]')">[excited]</button><button class="e" onclick="emo('[whisper]')">[whisper]</button><button class="e" onclick="emo('[friendly]')">[friendly]</button><button class="e" onclick="emo('[serious]')">[serious]</button></div>
+    <textarea id="sc" oninput="saveDraft();updStats()" placeholder="Paste your multi-speaker script here (e.g. Narrator: Hello)..."></textarea>
+    <div class="r" style="justify-content:flex-end"><button data-btn="checkScript" class="btn-green" style="padding:8px 16px" onclick="chk()">Check My Script</button></div>
+  </div>
+  <div class="c">
+    <div class="stats">
+      <div class="sbox"><small>CAST</small><b id="stCast">0 / 30</b></div>
+      <div class="sbox"><small>DIALOGUES</small><b id="stDial">0</b></div>
+      <div class="sbox"><small>WORDS</small><b id="stWords">0</b></div>
+      <div class="sbox"><small>EST. TIME</small><b id="stTime">0.0 min</b></div>
+    </div>
+    <div id="ls"></div>
+    <div class="r" style="margin-top:12px;padding-top:10px;border-top:1px solid #152e3b">
+      <div class="r"><span style="font-size:12px;color:#8aa8b8">Gap (ms):</span><input type="number" id="gapBox" value="150" min="0" max="2000" step="25" style="width:80px"></div>
+      <button id="gb" data-btn="generate" class="btn-green" style="padding:10px 22px;font-size:13px" onclick="startGen()">Generate Audio</button>
+    </div>
+    <div id="pr" style="display:none;margin-top:10px"><div class="r" style="font-size:12px;color:#10b981"><span id="st">Preparing...</span><span id="pc">0%</span></div><div class="pb"><div id="pf" class="pf"></div></div></div>
+    <div id="ot" style="display:none;margin-top:10px"><b style="color:#10b981;font-size:13px">Audio Ready</b><audio id="au" controls style="width:100%;margin-top:6px"></audio><a id="dl" download="fruxa-studio-master.wav"><button class="btn-green" style="margin-top:8px;width:100%;padding:9px">Download Audio (.WAV)</button></a></div>
+  </div>
+  <div class="c fgrid">
+    <div><b style="color:#e6f4f1">Fruxa Voice Studio</b><br>Original Multi-Speaker Voice Studio & 8K Upscaler.</div>
+    <div><b style="color:#e6f4f1">Legal & Policies</b><br><a href="#" onclick="tb.style.display='grid';return false">Terms & Conditions</a></div>
+    <div><b style="color:#e6f4f1">Support</b><br><a href="#" onclick="openWa();return false">WhatsApp: +91 6283277025</a></div>
+  </div>
+  </div>
+  <script src="/voices.js"></script><script src="/servers.js"></script><script src="/upscaler.js"></script><script src="/theme-ui.js"></script><script src="/voice-engine.js"></script><script src="/external-voices.js"></script><script src="/voice-fx.js"></script><script src="/plugins.js"></script><script src="/backup.js"></script>
+<script>
+let CLONES=JSON.parse(localStorage.getItem("fclones")||"[]"),HIST=JSON.parse(localStorage.getItem("fhist")||"[]"),ALL_V=[],D=[],SV={},curSpk="",fG="All",fCat="All",rec=null,sampleData="";
+function isOwner(){return(localStorage.getItem("fu")||"").toLowerCase().includes("guccidone0036")}
+function rebuildV(){const ext=(window.FRUXA_EXTERNAL_VOICES&&FRUXA_EXTERNAL_VOICES.enabled)?FRUXA_EXTERNAL_VOICES.voices:[];ALL_V=[...CLONES.map(c=>({name:c.n,gender:"Clone",cat:"Cloned",file:"",data:c.data})),...FRUXA_VOICES,...ext];clBox.style.display=CLONES.length?"block":"none";ccnt.textContent=CLONES.length;clList.innerHTML=CLONES.map((c,i)=>`<span class="tag">${c.n} <b style="cursor:pointer;color:#f87171" onclick="delClone(${i})">x</b></span>`).join("")}
+function openVModal(s){curSpk=s;vmSpk.textContent=s;vm.style.display="grid";renderVModal()}
+function setG(g,b){fG=g;b.parentElement.querySelectorAll(".pill").forEach(x=>x.classList.remove("act"));b.classList.add("act");renderVModal()}
+function setCat(c,b){fCat=c;b.parentElement.querySelectorAll(".pill").forEach(x=>x.classList.remove("act"));b.classList.add("act");renderVModal()}
+function renderVModal(){const q=vSearch.value.toLowerCase();vGrid.innerHTML=ALL_V.map((v,i)=>({v,i})).filter(({v})=>(fG==="All"||v.gender===fG)&&(fCat==="All"||v.cat===fCat)&&(!q||v.name.toLowerCase().includes(q)||v.cat.toLowerCase().includes(q))).map(({v,i})=>`<div class="vcard"><div class="r"><b>${v.name}</b><span class="e">${v.cat}</span></div><div style="font-size:11px;color:#8aa8b8;margin:5px 0">${v.gender}</div><div class="r"><button class="btn-purple" onclick="prevOrig(${i})">Preview</button><button class="btn-green" onclick="pickV(${i})">Select</button></div></div>`).join("")}
+function pickV(i){SV[curSpk]=i;vm.style.display="none";chk()}
+function prevOrig(i){const v=ALL_V[i];if(v.data)new Audio(v.data).play();else if(v.file)new Audio(FRUXA_SERVERS.voiceRawFolder+v.file).play()}
+function openClone(){cn.value="";sampleData="";cs.textContent="Upload or record 5-15s clean audio sample...";cm.style.display="grid"}
+cf.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{sampleData=r.result;cs.textContent="Sample Ready: "+f.name};r.readAsDataURL(f)};
+async function toggleRec(){if(rec){rec.stop();rec=null;rb.textContent="Record Mic";return}try{const strm=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(strm);const ch=[];rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{strm.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:"audio/webm"}),r=new FileReader();r.onload=()=>{sampleData=r.result;cs.textContent="Mic Sample Ready!"};r.readAsDataURL(b)};rec.start();rb.textContent="Stop";cs.textContent="Recording..."}catch(e){alert("Please allow microphone access")}}
+function saveClone(){if(!cn.value.trim()||!sampleData)return alert("Please enter name and audio sample");CLONES.unshift({n:cn.value.trim(),g:cb.value,data:sampleData});localStorage.setItem("fclones",JSON.stringify(CLONES));rebuildV();chk();cm.style.display="none";autoBk()}
+function delClone(i){CLONES.splice(i,1);localStorage.setItem("fclones",JSON.stringify(CLONES));rebuildV();chk();autoBk()}
+function openWa(){window.open("https://wa.me")}
+function login(){if(lu.value.trim()&&lp.value.length>2){localStorage.setItem("fu",lu.value.trim());lb.style.display="none";if(isOwner())ownerBtn.style.display="inline-block"}else alert("Enter name and password")}
+function logout(){localStorage.removeItem("fu");lb.style.display="grid";ownerBtn.style.display="none"}
+if(localStorage.getItem("fu")){lb.style.display="none";if(isOwner())ownerBtn.style.display="inline-block"}
+function openOwner(){if(!isOwner())return;oFish.value=localStorage.getItem("ffish_owner")||"";oGh.value=localStorage.getItem("fgh_owner")||"";om.style.display="grid"}
+function saveOwner(){localStorage.setItem("ffish_owner",oFish.value.trim());localStorage.setItem("fgh_owner",oGh.value.trim());om.style.display="none";alert("Owner Settings Saved!");autoBk()}
+function autoBk(){const t=localStorage.getItem("fgh_owner")||"";if(t&&window.FRUXA_BACKUP)FRUXA_BACKUP.saveToGitHub(t,true)}
+function saveDraft(){localStorage.setItem("fdraft_new",sc.value)}
+function updStats(){const w=sc.value.trim()?sc.value.trim().split(/\s+/).length:0;stDial.textContent=D.length;stWords.textContent=w;stTime.textContent=(w/140).toFixed(1)+" min"}
+function emo(t){sc.value+=" "+t+" ";saveDraft();sc.focus()}
+function clr(){sc.value="";saveDraft();chk()}
+function dlTxt(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([sc.value],{type:"text/plain"}));a.download="script.txt";a.click()}
+fi.onchange=e=>{const r=new FileReader();r.onload=()=>{sc.value=r.result;saveDraft();chk()};if(e.target.files[0])r.readAsText(e.target.files[0])};
+function openHist(){hm.style.display="grid";hList.innerHTML=HIST.length?HIST.map((h,i)=>`<div class="vcard" style="margin-bottom:6px"><div class="r"><b>${h.dt}</b><button class="btn-green" onclick="sc.value=HIST[${i}].txt;saveDraft();chk();hm.style.display='none'">Load Script</button></div><div style="color:#8aa8b8;margin-top:4px">${h.txt.slice(0,90)}...</div></div>`).join(""):"No saved history yet."}
+function chk(){const res=FRUXA_ENGINE.parseScript(sc.value);D=res.dialogues;const ks=res.speakerList;stCast.textContent=ks.length+" / 30";updStats();ls.innerHTML="";const off=CLONES.length;ks.forEach((s,i)=>{if(SV[s]==null)SV[s]=off+(i%FRUXA_VOICES.length);const v=ALL_V[SV[s]]||ALL_V[0];ls.innerHTML+=`<div class="cast"><div><b>${i+1}. ${s}</b><div style="font-size:11px;color:#10b981">${v.name} (${v.cat})</div></div><div style="display:flex;gap:5px"><button data-btn="selectVoice" class="btn-purple" onclick="openVModal('${s.replace(/'/g,"\\'")}')">Select Voice</button><button onclick="prevOrig(${SV[s]})">Preview</button></div></div>`});if(window.FRUXA_UI)FRUXA_UI.applyLayout()}
+async function startGen(){chk();if(!D.length)return alert("Please paste your script first!");const fKey=isOwner()?(localStorage.getItem("ffish_owner")||""):"";if(!fKey)return alert("Please add Fish API Key in Owner Settings!");HIST.unshift({dt:new Date().toLocaleString(),txt:sc.value});if(HIST.length>20)HIST.pop();localStorage.setItem("fhist",JSON.stringify(HIST));gb.disabled=true;pr.style.display="block";ot.style.display="none";try{let chunks=await FRUXA_ENGINE.generateSequential(D,SV,ALL_V,fKey,(c,t,spk)=>{const p=Math.round((c/t)*100);pc.textContent=p+"%";pf.style.width=p+"%";st.textContent=`Generating ${spk} (${c}/${t})...`});if(window.FRUXA_VOICE_FX&&FRUXA_VOICE_FX.enabled)chunks=FRUXA_VOICE_FX.processPcm(chunks);const wav=FRUXA_ENGINE.buildWav(chunks,+gapBox.value||150),u=URL.createObjectURL(wav);au.src=u;dl.href=u;ot.style.display="block";autoBk()}catch(e){alert(e.message)}gb.disabled=false}
+rebuildV();sc.value=localStorage.getItem("fdraft_new")||"";chk();if(window.FRUXA_UI)FRUXA_UI.applyLayout();if(window.FRUXA_PLUGINS)FRUXA_PLUGINS.initAll();
+</script>
+</body>
+</html>
