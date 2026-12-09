@@ -1,4 +1,5 @@
 window.FRUXA_ENGINE = {
+  refCache: {},
   parseScript: function (rawText) {
     const dialogues = [];
     const speakers = {};
@@ -59,6 +60,29 @@ window.FRUXA_ENGINE = {
     }
     return new Blob([ab], { type: "audio/wav" });
   },
+  prepareValidRefB64: async function (v, rawBase, ac) {
+    const cacheKey = v.data ? v.data.slice(0, 60) : (rawBase + v.file);
+    if (this.refCache[cacheKey]) return this.refCache[cacheKey];
+    const srcUrl = v.data ? v.data : (rawBase + v.file);
+    const resp = await fetch(srcUrl);
+    const ab = await resp.arrayBuffer();
+    const dec = await ac.decodeAudioData(ab);
+    let ch = dec.getChannelData(0);
+    while (ch.length < 24000 * 6) {
+      const next = new Float32Array(ch.length * 2);
+      next.set(ch, 0);
+      next.set(ch, ch.length);
+      ch = next;
+    }
+    const wavBlob = this.buildWav([ch], 0);
+    const b64 = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(wavBlob);
+    });
+    this.refCache[cacheKey] = b64;
+    return b64;
+  },
   generateSequential: async function (dialogues, speakerMap, allVoices, fishKey, onProgress) {
     const srvList = window.FRUXA_SERVERS.getActiveServers();
     const rawBase = window.FRUXA_SERVERS.voiceRawFolder;
@@ -74,6 +98,7 @@ window.FRUXA_ENGINE = {
         const v = allVoices[vIdx] || allVoices[0];
         const cleanTxt = item.t.replace(/[।|]+/g, ", ");
         const finalTxt = item.e ? `(${item.e}) ${cleanTxt}` : cleanTxt;
+        const validRefB64 = await this.prepareValidRefB64(v, rawBase, ac);
         const ep = srvList[(idx + wId) % srvList.length].url;
         const res = await fetch(ep, {
           method: "POST",
@@ -81,8 +106,8 @@ window.FRUXA_ENGINE = {
           body: JSON.stringify({
             key: fishKey,
             text: finalTxt,
-            ref_url: v.file ? rawBase + v.file : "",
-            ref_b64: v.data || ""
+            ref_url: "",
+            ref_b64: validRefB64
           })
         });
         if (!res.ok) {
