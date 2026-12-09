@@ -76,7 +76,7 @@ def get_reference_path(voice_name):
 
 def split_text(text, max_chars=CHUNK_CHARS):
     """Split long Hindi text at sentence/word boundaries for stable inference."""
-    sentences = re.split(r"(?<=[।.!?])\\s+", text)
+    sentences = re.split(r"(?<=[।.!?])\s+", text)
     chunks = []
     current = ""
 
@@ -144,7 +144,7 @@ def generate_audio(text, voice_name):
 
 with gr.Blocks(title="Fruxa Studio — 22 Hindi Voices") as demo:
     gr.Markdown(
-        "# Fruxa Studio — 22 Hindi Reference Voices\\n"
+        "# Fruxa Studio — 22 Hindi Reference Voices\n"
         "Choose one of the 22 reference voices and enter Hindi dialogue. "
         "Use only recordings you own or have permission to use."
     )
