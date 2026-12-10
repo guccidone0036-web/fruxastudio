@@ -141,7 +141,6 @@ def generate_audio(text, voice_name):
     for part in chunks:
         wav = model.generate(
             part,
-            language_id="hi",
             audio_prompt_path=reference_path,
             exaggeration=EXAGGERATION,
             temperature=TEMPERATURE,
