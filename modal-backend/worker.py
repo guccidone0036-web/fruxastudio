@@ -112,19 +112,6 @@ def _pause_and_alert(reason: str) -> None:
         )
 
 
-def _pause_and_alert(reason: str) -> None:
-    already_alerted = _pause_compute_budget(reason)
-    if not already_alerted and _send_owner_gmail_alert(
-        "Fruxa Studio: voice generation paused at the $25 Modal budget guard",
-        reason + "\n\nFruxa has blocked new voice generation and stops active generation at the next chunk boundary. The account owner must review Modal Usage & Billing before any restart."
-    ):
-        _admin_request(
-            "compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + _current_month_start()}),
-            "PATCH",
-            {"billing_alert_sent_at": datetime.now(timezone.utc).isoformat()},
-        )
-
-
 def assert_compute_allowed() -> None:
     query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"paused,billing_pause_reason","limit":"1"})
     rows = _admin_request("compute_budget?" + query)
