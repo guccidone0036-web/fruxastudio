@@ -11,7 +11,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - Never log submitted scripts or generated audio.
 - Require authenticated server-side identity before generation. Enforce one lifetime Free quota per browser-profile token (shared across accounts) and monthly paid duration entitlements server-side; never trust plan or quota values sent by the browser.
 - Plan entitlements:
-  - Free: 5 minutes lifetime per persistent browser-profile token, shared across accounts on that profile; no image upscaler.
+  - Free: 2 minutes lifetime per persistent browser-profile token, shared across accounts on that profile; no image upscaler.
   - Basic: ₹100/month, 60 minutes of voice generation per billing month; image upscaler enabled.
   - Premium: ₹200/month, 140 minutes of voice generation per billing month; image upscaler enabled.
 - Keep plan checks and image-upscaler access in the trusted backend, not in client-only UI logic.
@@ -22,7 +22,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - Attempt to let already-running jobs finish before pausing new work.
 - Resume only after the next monthly credit period and a fresh usage check.
 - A warning threshold is intentionally not hard-coded yet; it needs the owner's confirmation.
-- This application-side guard is not a guaranteed provider billing cap. Configure a provider-side workspace budget/spend limit where available, monitor the Modal dashboard, and have an adult account owner review billing settings. Active jobs, reporting delays, and non-compute charges can cause overshoot.
+- This application-side guard is not a guaranteed provider billing cap. A provider-side workspace spend limit has not yet been verified for this account. An adult account owner must review current Modal billing controls and confirm whether a true provider-side cap is available before deployment. Active jobs, reporting delays, and non-compute charges can cause overshoot.
 
 ## Hosting clarification
 
@@ -79,6 +79,6 @@ This folder is the isolated Modal migration target. It does not replace the exis
 
 - Owner dashboard is shown only when authenticated Gmail exactly matches server-side `FRUXA_OWNER_EMAIL`. It reports all users, users active over 30 days, each account's generated audio duration, and all-user total voice hours from succeeded generation jobs.
 - `profiles.email` and `profiles.last_seen_at` are maintained by the SQL migration and account endpoint. Owner API uses `SUPABASE_SERVICE_ROLE_KEY` only server-side.
-- A Modal scheduled monitor checks `Workspace.billing.summary().metered_cost` every minute and pauses Fruxa at **$25 USD**. The worker also checks the same threshold before model load and each text chunk; an unreadable billing summary pauses generation fail-closed. The account owner/guardian must set Modal's provider-side Workspace budget to $25 USD before deployment. Modal documents this as the hard outer cap. Billing data may be delayed by minutes, so the app-side monitor is not an exact real-time cap by itself.
+- A Modal scheduled monitor checks `Workspace.billing.summary().metered_cost` every minute and pauses Fruxa at **$25 USD**. The worker also checks the same threshold before model load and each text chunk; an unreadable billing summary pauses generation fail-closed. The account owner/guardian must set Modal's provider-side Workspace budget to $25 USD before deployment. Do not describe this as a hard outer cap: the provider-side limit has not been verified for this account. Billing data may be delayed by minutes, so the app-side monitor is not an exact real-time cap by itself.
 - Gmail alerts require Modal Secret values `FRUXA_OWNER_EMAIL`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Gmail refresh token must be created and approved by the adult account owner with Gmail send permission.
-- This is an application emergency stop. It does not stop unrelated Modal apps, and provider billing data may lag. Modal Workspace spend limit remains the primary safeguard.
+- This is an application emergency stop. It does not stop unrelated Modal apps, and provider billing data may lag. A verified provider-side spend limit would be the primary safeguard; until confirmed, the $25 application guard is only a best-effort stop.
