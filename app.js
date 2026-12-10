@@ -8,6 +8,7 @@
   };
   let supabaseClient = null;
   let currentSession = null;
+  const speakerSelections = new Map();
   const VOICE_BASE = "https://raw.githubusercontent.com/guccidone0036-web/fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/";
   const PLAN_SECONDS = {free:300,basic:3600,premium:8400};
 
@@ -84,19 +85,21 @@
       const title = document.createElement("strong"); title.textContent=name;
       const hint = document.createElement("div"); hint.className="muted small"; hint.textContent="Voice select karein";
       info.append(title,hint);
-      const select = document.createElement("select"); select.setAttribute("aria-label",name+" voice");
+      const select = document.createElement("select"); select.setAttribute("aria-label",name+" voice"); select.dataset.speaker=name;
       const placeholder = document.createElement("option"); placeholder.value=""; placeholder.textContent="Choose voice"; select.append(placeholder);
       (window.FRUXA_VOICES || []).forEach((voice) => {
         const option=document.createElement("option"); option.value=voice.file; option.textContent=voice.name.replace(/^\d+\.\s*/,""); select.append(option);
       });
       const preview = document.createElement("button"); preview.className="secondary"; preview.textContent="Preview"; preview.disabled=true;
       select.addEventListener("change", () => {
+        speakerSelections.set(name, select.value);
         const voice=(window.FRUXA_VOICES||[]).find(v=>v.file===select.value);
         hint.textContent=voice ? voice.cat+" · "+voice.name : "Voice select karein";
         preview.disabled=!voice;
         preview.onclick=()=>{const audio=new Audio(VOICE_BASE+voice.file);audio.play().catch(()=>setStatus(els.globalStatus,"Voice preview play nahi ho paya.",true));};
       });
       row.append(info,select,preview); els.speakers.append(row);
+      if(select.value) select.dispatchEvent(new Event("change"));
     });
   }
   $("googleLogin").addEventListener("click", async () => {
