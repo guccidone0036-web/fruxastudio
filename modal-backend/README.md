@@ -53,7 +53,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 ## Migration status
 
 - [x] Existing Hugging Face prototype inspected.
-- [x] Initial isolated Modal GPU worker prototype added (`worker.py`); it installs inference dependencies directly and does not install or launch Gradio. Not yet built or run against the model.
+- [x] Initial isolated Modal GPU worker prototype added (`worker.py`); it installs inference dependencies directly, does not install or launch Gradio, and persists downloaded checkpoints in a Modal Volume. Not yet built or run against the model.
 - [ ] Long-job API and status handling (worker currently writes an internal artifact to a Modal Volume; no user-facing job API yet).
 - [ ] Trusted authentication and per-user quota enforcement.
 - [ ] Monthly compute-usage guard and provider-side budget review (not implemented; worker must only be called through a trusted gate).
