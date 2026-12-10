@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import os
 from http.server import BaseHTTPRequestHandler
 from fruxa_api_shared import admin_config, bearer_token, device_hash, env_config, rest_admin_patch, rest_rpc, rest_select, send_json, verify_user
 
@@ -43,7 +44,7 @@ class handler(BaseHTTPRequestHandler):
                     rest_admin_patch(admin[0], admin[1], "profiles", {"user_id": "eq." + user["id"]}, {"last_seen_at": datetime.now(timezone.utc).isoformat()})
                 except Exception:
                     pass
-            owner_email = __import__("os").environ.get("FRUXA_OWNER_EMAIL", "").strip().lower()
+            owner_email = os.environ.get("FRUXA_OWNER_EMAIL", "").strip().lower()
             return send_json(self, 200, {"plan": plan, "used_seconds": max(0, used), "is_owner": bool(owner_email and user["email"] == owner_email)})
         except Exception:
             return send_json(self, 503, {"error": "Usage abhi load nahi ho paaya. Database setup aur RLS policies check karein."})
