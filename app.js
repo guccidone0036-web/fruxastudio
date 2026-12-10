@@ -12,13 +12,27 @@
   const VOICE_BASE = "https://raw.githubusercontent.com/guccidone0036-web/fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/";
   const PLAN_SECONDS = {free:300,basic:3600,premium:8400};
 
+  function getDeviceId() {
+    const key = "fruxa_device_quota_id_v1";
+    let value = "";
+    try { value = window.localStorage.getItem(key) || ""; } catch (_) {}
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+      value = window.crypto && typeof window.crypto.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : "";
+      if (!value) throw new Error("Is browser mein secure device quota ID support nahi hai.");
+      try { window.localStorage.setItem(key, value); }
+      catch (_) { throw new Error("Free quota ke liye browser storage enable hona zaroori hai."); }
+    }
+    return value;
+  }
   function setStatus(el, message, isError) {
     el.textContent = message || "";
     el.className = isError ? "err small" : "muted small";
   }
   async function apiMe(session) {
     const response = await fetch("/api/me", {
-      headers: {Authorization:"Bearer " + session.access_token},
+      headers: {Authorization:"Bearer " + session.access_token,"X-Fruxa-Device-Id":getDeviceId()},
       cache:"no-store"
     });
     const data = await response.json().catch(() => ({}));
@@ -34,7 +48,7 @@
     $("remainingValue").textContent = (Math.max(0, cap-used) / 60).toFixed(1) + " min";
     $("usageLimit").textContent = "of " + (cap / 60) + " min";
     $("usageNote").textContent = plan === "free"
-      ? "Free quota one-time per account hai."
+      ? "Free quota is browser profile par lifetime mein sirf ek baar hai; doosre accounts ke saath shared hai."
       : "Paid plan quota har billing month reset hota hai.";
     $("upscalerStatus").textContent = plan === "free"
       ? "Free plan mein Image Upscaler included nahi hai."
