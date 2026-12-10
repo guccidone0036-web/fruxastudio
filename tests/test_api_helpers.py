@@ -32,9 +32,11 @@ class ApiHelperTests(unittest.TestCase):
                 return False
             def read(self):
                 return json.dumps(self.payload).encode()
-        with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@gmail.com"})):
+        with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@gmail.com","app_metadata":{"provider":"google"}})):
             self.assertEqual(shared.verify_user("https://example.supabase.co","anon","token"), {"id":"u1","email":"person@gmail.com"})
-        with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@workspace.example"})):
+        with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@workspace.example","app_metadata":{"provider":"google"}})):
+            self.assertIsNone(shared.verify_user("https://example.supabase.co","anon","token"))
+        with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@gmail.com","app_metadata":{"provider":"email"}})):
             self.assertIsNone(shared.verify_user("https://example.supabase.co","anon","token"))
 
     def test_rest_select_has_table_allowlist(self):
