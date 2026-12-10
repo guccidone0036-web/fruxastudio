@@ -14,7 +14,7 @@ import modal
 
 APP_NAME = "fruxa-studio-voice-worker"
 MODEL_REPO = "https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-hi"
-MODEL_REVISION = "5a7cd18ff7af225a73c213e4d602ec8cf3b68ff6"
+MODEL_REVISION = "7419a0506e0ea8ec4ed3ea8426df1c0363a7a6e5"
 VOICE_BASE = (
     "https://raw.githubusercontent.com/guccidone0036-web/"
     "fruxastudio/main/voices/"
