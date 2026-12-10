@@ -5,6 +5,14 @@ import os
 from fruxa_api_shared import admin_config, bearer_token, send_json, rest_admin_select, verify_user, env_config
 
 
+def mask_email(value):
+    value = str(value or "")
+    local, sep, domain = value.partition("@")
+    if not sep or not local:
+        return "Gmail unavailable"
+    return local[:1] + "***@" + domain
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         config = env_config()
@@ -51,7 +59,7 @@ class handler(BaseHTTPRequestHandler):
                 if is_active:
                     active += 1
                 users.append({
-                    "email": profile.get("email") or "Gmail unavailable",
+                    "email": mask_email(profile.get("email")),
                     "plan": profile.get("plan") or "free",
                     "created_at": profile.get("created_at"),
                     "last_seen_at": last_seen,
