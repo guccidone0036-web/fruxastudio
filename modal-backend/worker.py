@@ -59,13 +59,19 @@ output_volume = modal.Volume.from_name("fruxa-audio-output", create_if_missing=T
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .apt_install("git", "git-lfs", "ffmpeg")
+    .apt_install("git", "ffmpeg")
     .run_commands(
         f"git clone {MODEL_REPO} {MODEL_DIR}",
-        f"cd {MODEL_DIR} && git checkout {MODEL_REVISION} && git lfs install && git lfs pull",
-        f"cd {MODEL_DIR} && pip install -r requirements.txt",
+        f"cd {MODEL_DIR} && git checkout {MODEL_REVISION}",
     )
-    .pip_install("requests", "numpy")
+    # Install inference dependencies directly. The Space app and Gradio are never run or installed.
+    .pip_install(
+        "torch==2.8.0", "torchaudio==2.8.0", "numpy==1.26.0",
+        "resampy==0.4.3", "librosa==0.10.0", "s3tokenizer",
+        "transformers==4.46.3", "diffusers==0.29.0", "omegaconf==2.3.0",
+        "resemble-perth==1.0.1", "silero-vad==5.1.2",
+        "conformer==0.3.2", "safetensors", "requests",
+    )
 )
 
 def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
