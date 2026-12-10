@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "voices": [
+    {
+      "name": "Shima",
+      "file": "01_shima_child_girl.mp3"
+    },
+    {
+      "name": "Diya",
+      "file": "02_diya_child_girl.mp3"
+    },
+    {
+      "name": "Riya",
+      "file": "03_riya_child_girl.mp3"
+    },
+    {
+      "name": "Zoya",
+      "file": "04_zoya_young_woman.mp3"
+    },
+    {
+      "name": "Neha",
+      "file": "05_neha_young_woman.mp3"
+    },
+    {
+      "name": "Kavita",
+      "file": "06_kavita_adult_woman.mp3"
+    },
+    {
+      "name": "Ananya",
+      "file": "07_ananya_adult_woman.mp3"
+    },
+    {
+      "name": "Sunita",
+      "file": "08_sunita_adult_woman.mp3"
+    },
+    {
+      "name": "Priya",
+      "file": "09_priya_adult_woman.mp3"
+    },
+    {
+      "name": "Meera",
+      "file": "10_meera_adult_woman.mp3"
+    },
+    {
+      "name": "Pooja",
+      "file": "11_pooja_adult_woman.mp3"
+    },
+    {
+      "name": "Raju",
+      "file": "12_raju_young_man.mp3"
+    },
+    {
+      "name": "Vikram",
+      "file": "13_vikram_young_man.mp3"
+    },
+    {
+      "name": "Nikhil",
+      "file": "14_nikhil_young_man.mp3"
+    },
+    {
+      "name": "Karan",
+      "file": "15_karan_young_man.mp3"
+    },
+    {
+      "name": "Chintu",
+      "file": "16_chintu_young_boy.mp3"
+    },
+    {
+      "name": "Raj",
+      "file": "17_raj_senior_man.mp3"
+    },
+    {
+      "name": "Aarav",
+      "file": "18_aarav_adult_man.mp3"
+    },
+    {
+      "name": "Rameshwar",
+      "file": "19_rameshwar_senior_man.mp3"
+    },
+    {
+      "name": "Kabir",
+      "file": "20_kabir_adult_man.mp3"
+    },
+    {
+      "name": "Suresh",
+      "file": "21_suresh_senior_man.mp3"
+    },
+    {
+      "name": "Mahesh",
+      "file": "22_mahesh_senior_man.mp3"
+    }
+  ]
+}
