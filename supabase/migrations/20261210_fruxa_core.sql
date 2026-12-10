@@ -6,6 +6,7 @@ revoke all on schema private from public, anon, authenticated;
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   plan text not null default 'free' check (plan in ('free', 'basic', 'premium')),
+  free_seconds_used integer not null default 0 check (free_seconds_used >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -106,6 +107,7 @@ declare
   v_plan text;
   v_audio_limit integer;
   v_used_audio integer;
+  v_free_used integer;
   v_reserved_audio integer;
   v_job_id uuid;
   v_budget public.compute_budget%rowtype;
@@ -121,7 +123,7 @@ begin
     raise exception 'invalid_usage_month';
   end if;
 
-  select plan into v_plan
+  select plan, free_seconds_used into v_plan, v_free_used
   from public.profiles
   where user_id = p_user_id
   for update;
@@ -152,7 +154,11 @@ begin
     and month_start = p_month_start
     and status in ('reserved', 'queued', 'running');
 
-  if v_used_audio + v_reserved_audio + p_audio_seconds > v_audio_limit then
+  if v_plan = 'free' then
+    if v_free_used + v_reserved_audio + p_audio_seconds > v_audio_limit then
+      raise exception 'free_lifetime_audio_quota_exceeded';
+    end if;
+  elsif v_used_audio + v_reserved_audio + p_audio_seconds > v_audio_limit then
     raise exception 'monthly_audio_quota_exceeded';
   end if;
 
@@ -239,10 +245,17 @@ begin
   where id = p_job_id;
 
   if v_final_status = 'succeeded' then
-    insert into public.monthly_usage (user_id, month_start, generated_seconds)
-    values (v_job.user_id, v_job.month_start, p_actual_audio_seconds)
-    on conflict (user_id, month_start)
-    do update set generated_seconds = public.monthly_usage.generated_seconds + excluded.generated_seconds;
+    if exists (select 1 from public.profiles where user_id = v_job.user_id and plan = 'free') then
+      update public.profiles
+      set free_seconds_used = free_seconds_used + p_actual_audio_seconds,
+          updated_at = now()
+      where user_id = v_job.user_id;
+    else
+      insert into public.monthly_usage (user_id, month_start, generated_seconds)
+      values (v_job.user_id, v_job.month_start, p_actual_audio_seconds)
+      on conflict (user_id, month_start)
+      do update set generated_seconds = public.monthly_usage.generated_seconds + excluded.generated_seconds;
+    end if;
   end if;
 
   return v_final_status;
