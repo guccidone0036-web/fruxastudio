@@ -27,8 +27,8 @@ class OwnerEndpointTests(unittest.TestCase):
 
     def test_invalid_action_payload_cannot_change_compute_switch(self):
         request = FakeRequest(b'{"action":"enable","extra":true}')
-        with patch.object(owner.handler, "_owner", return_value=("https://example.supabase.co", "service")), \
-             patch("api.owner.send_json") as send, \
+        request._owner = lambda: ("https://example.supabase.co", "service")
+        with patch("api.owner.send_json") as send, \
              patch("api.owner.rest_admin_patch") as patch_budget, \
              patch("api.owner.rest_admin_upsert") as upsert_budget:
             owner.handler.do_POST(request)
@@ -39,8 +39,8 @@ class OwnerEndpointTests(unittest.TestCase):
 
     def test_automatic_pause_cannot_be_overridden_by_manual_enable(self):
         request = FakeRequest(b'{"action":"enable"}')
-        with patch.object(owner.handler, "_owner", return_value=("https://example.supabase.co", "service")), \
-             patch("api.owner.rest_admin_select", return_value=[{"manual_enabled": False, "paused": True}]), \
+        request._owner = lambda: ("https://example.supabase.co", "service")
+        with patch("api.owner.rest_admin_select", return_value=[{"manual_enabled": False, "paused": True}]), \
              patch("api.owner.send_json") as send, \
              patch("api.owner.rest_admin_patch") as patch_budget:
             owner.handler.do_POST(request)
