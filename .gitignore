@@ -1,0 +1,15 @@
+# Local secrets and runtime state
+.env
+.env.*
+!.env.example
+.vercel/
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.log
+*.wav
+*.zip
+outputs/
+.modal/
