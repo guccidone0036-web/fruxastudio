@@ -57,6 +57,8 @@ create table if not exists public.compute_budget (
   cap_usd numeric(12,6) not null default 25.000000 check (cap_usd > 0),
   used_usd numeric(12,6) not null default 0 check (used_usd >= 0),
   reserved_usd numeric(12,6) not null default 0 check (reserved_usd >= 0),
+  -- Explicit owner switch; new rows remain OFF until the owner enables compute.
+  manual_enabled boolean not null default false,
   paused boolean not null default false,
   billing_pause_reason text,
   billing_alert_sent_at timestamptz,
@@ -67,6 +69,7 @@ alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists last_seen_at timestamptz;
 alter table public.compute_budget add column if not exists billing_pause_reason text;
 alter table public.compute_budget add column if not exists billing_alert_sent_at timestamptz;
+alter table public.compute_budget add column if not exists manual_enabled boolean not null default false;
 
 update public.profiles p set email = u.email
 from auth.users u where u.id = p.user_id and p.email is distinct from u.email;
@@ -239,6 +242,10 @@ begin
   from public.compute_budget
   where month_start = p_month_start
   for update;
+
+  if not v_budget.manual_enabled then
+    raise exception 'compute_manually_disabled';
+  end if;
 
   if v_budget.paused
      or v_budget.used_usd + v_budget.reserved_usd + p_reserved_compute_usd > v_budget.cap_usd then
