@@ -10,7 +10,7 @@
   let currentSession = null;
   const speakerSelections = new Map();
   const VOICE_BASE = "https://raw.githubusercontent.com/guccidone0036-web/fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/";
-  const PLAN_SECONDS = {free:300,basic:3600,premium:8400};
+  const PLAN_SECONDS = {free:120,basic:3600,premium:8400};
 
   function getDeviceId() {
     const key = "fruxa_device_quota_id_v1";
@@ -48,7 +48,7 @@
     $("remainingValue").textContent = (Math.max(0, cap-used) / 60).toFixed(1) + " min";
     $("usageLimit").textContent = "of " + (cap / 60) + " min";
     $("usageNote").textContent = plan === "free"
-      ? "Free quota is browser profile par lifetime mein sirf ek baar hai; doosre accounts ke saath shared hai."
+      ? "Interim Free limit: 2 minute lifetime per browser profile; same profile ke doosre accounts ke saath shared hai. Alag browsers abhi alag quota de sakte hain."
       : "Paid plan quota har billing month reset hota hai.";
     $("upscalerStatus").textContent = plan === "free"
       ? "Free plan mein Image Upscaler included nahi hai."
