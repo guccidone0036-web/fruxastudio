@@ -15,6 +15,8 @@ class DatabaseContractTests(unittest.TestCase):
         self.assertIn("claim_fruxa_device", SQL)
         self.assertIn("device_hash = p_device_hash", SQL)
         self.assertIn("billing_alert_sent_at", SQL)
+        self.assertIn("manual_enabled boolean not null default false", SQL)
+        self.assertIn("compute_manually_disabled", SQL)
         self.assertIn("billing_pause_reason", SQL)
         self.assertIn("last_seen_at", SQL)
         self.assertIn("email text", SQL)
