@@ -2,6 +2,7 @@ import ast
 import pathlib
 import re
 import unittest
+from unittest.mock import Mock
 
 WORKER = pathlib.Path(__file__).parents[1] / "worker.py"
 SOURCE = WORKER.read_text(encoding="utf-8")
@@ -26,6 +27,26 @@ def load_split_text():
     namespace = {"re": re, "CHUNK_CHARS": 220}
     exec(compile(module, str(WORKER), "exec"), namespace)
     return namespace["split_text"]
+
+
+def load_compute_guard():
+    node = next(
+        item for item in TREE.body
+        if isinstance(item, ast.FunctionDef) and item.name == "assert_compute_allowed"
+    )
+    module = ast.Module(body=[node], type_ignores=[])
+    namespace = {
+        "urllib": __import__("urllib"),
+        "_current_month_start": lambda: "2026-12-01",
+        "_admin_request": Mock(return_value=[{
+            "manual_enabled": True, "paused": False, "billing_pause_reason": None
+        }]),
+        "_pause_and_alert": Mock(),
+        "modal": Mock(),
+    }
+    namespace["modal"].Workspace.from_context.return_value.billing.summary.return_value.metered_cost = 24.99
+    exec(compile(module, str(WORKER), "exec"), namespace)
+    return namespace["assert_compute_allowed"], namespace
 
 
 class WorkerContractTests(unittest.TestCase):
@@ -60,6 +81,28 @@ class WorkerContractTests(unittest.TestCase):
         self.assertIn('modal.Cron("*/1 * * * *")', SOURCE)
         self.assertIn("def assert_compute_allowed", SOURCE)
         self.assertGreaterEqual(SOURCE.count("assert_compute_allowed()"), 3)
+
+    def test_compute_guard_allows_only_manual_on_and_below_25(self):
+        guard, env = load_compute_guard()
+        guard()
+        env["_admin_request"].assert_called_once()
+        env["modal"].Workspace.from_context.return_value.billing.summary.assert_called_once()
+
+    def test_compute_guard_blocks_when_manual_switch_is_off(self):
+        guard, env = load_compute_guard()
+        env["_admin_request"].return_value = [{
+            "manual_enabled": False, "paused": False, "billing_pause_reason": None
+        }]
+        with self.assertRaisesRegex(RuntimeError, "paused or billing guard unavailable"):
+            guard()
+        env["modal"].Workspace.from_context.return_value.billing.summary.assert_not_called()
+
+    def test_compute_guard_pauses_at_or_above_25(self):
+        guard, env = load_compute_guard()
+        env["modal"].Workspace.from_context.return_value.billing.summary.return_value.metered_cost = 25.0
+        with self.assertRaisesRegex(RuntimeError, "25 Modal usage cutoff"):
+            guard()
+        env["_pause_and_alert"].assert_called_once()
 
     def test_worker_has_no_external_fish_api_dependency(self):
         self.assertNotIn("api.fish.audio", SOURCE.lower())
