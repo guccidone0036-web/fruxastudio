@@ -97,6 +97,12 @@
       $("ownerHours").textContent = Number(data.generated_hours || 0).toFixed(2) + " hr";
       const seconds = Number(data.generated_seconds || 0);
       $("ownerDuration").textContent = Math.floor(seconds/3600) + " hr " + Math.floor((seconds%3600)/60) + " min total";
+      const compute = data.compute || {};
+      $("ownerComputeState").textContent = compute.enabled
+        ? "ON — manual switch enabled; billing guard still active."
+        : compute.budget_paused
+          ? "PAUSED — automatic billing safety lock is active."
+          : "OFF — voice generation is disabled.";
       const table = document.createElement("table"); table.style.cssText="width:100%;border-collapse:collapse;font-size:13px;min-width:540px";
       const thead=document.createElement("thead"), head=document.createElement("tr");
       ["User Gmail","Plan","Generated","Last active"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="text-align:left;padding:8px;border-bottom:1px solid var(--line)";head.append(th);});
@@ -148,6 +154,35 @@
   }
   els.ownerToggle.addEventListener("click",()=>{els.ownerPanel.classList.toggle("hidden");if(!els.ownerPanel.classList.contains("hidden"))loadOwnerStats();});
   $("ownerRefresh").addEventListener("click",loadOwnerStats);
+  async function setOwnerCompute(action) {
+    if (!currentSession) return;
+    const status = $("ownerStatus");
+    $("ownerEnable").disabled = true;
+    $("ownerDisable").disabled = true;
+    setStatus(status, action === "enable" ? "Compute ON request bhej rahe hain…" : "Compute OFF request bhej rahe hain…");
+    try {
+      const response = await fetch("/api/owner", {
+        method:"POST",
+        headers:{
+          Authorization:"Bearer " + currentSession.access_token,
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({action}),
+        cache:"no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Compute switch update nahi hua.");
+      setStatus(status, data.message || "Compute switch updated.");
+      await loadOwnerStats();
+    } catch(error) {
+      setStatus(status, error.message || "Compute switch error.", true);
+    } finally {
+      $("ownerEnable").disabled = false;
+      $("ownerDisable").disabled = false;
+    }
+  }
+  $("ownerEnable").addEventListener("click", () => setOwnerCompute("enable"));
+  $("ownerDisable").addEventListener("click", () => setOwnerCompute("disable"));
   $("googleLogin").addEventListener("click", async () => {
     try {
       setStatus(els.loginStatus,"Google sign-in khol rahe hain…");
