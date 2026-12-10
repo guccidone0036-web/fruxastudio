@@ -11,6 +11,8 @@ import spaces
 from chatterbox.src.chatterbox.tts import ChatterboxTTS
 
 MODEL = None
+# Hugging Face ZeroGPU supports CUDA placement through its runtime.
+TARGET_DEVICE = "cuda"
 
 # These are the 22 reference recordings already stored in Fruxa Studio.
 VOICE_FILES = {
@@ -55,7 +57,15 @@ CHUNK_CHARS = 220
 def get_model():
     global MODEL
     if MODEL is None:
-        MODEL = ChatterboxTTS.from_pretrained("cpu")
+        print(f"Loading Hindi model on {TARGET_DEVICE}...")
+        try:
+            MODEL = ChatterboxTTS.from_pretrained(TARGET_DEVICE)
+        except Exception as exc:
+            if TARGET_DEVICE != "cuda":
+                raise
+            print(f"CUDA initialization failed; falling back to CPU: {exc}")
+            MODEL = ChatterboxTTS.from_pretrained("cpu")
+        print(f"Model loaded on {MODEL.device}.")
     return MODEL
 
 
@@ -118,9 +128,8 @@ def generate_audio(text, voice_name):
         raise gr.Error("Maximum 3000 characters are allowed.")
 
     reference_path = get_reference_path(voice_name)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
     model = get_model()
-    model.to(device)
+    device = str(model.device)
     chunks = split_text(text)
     generated = []
 
