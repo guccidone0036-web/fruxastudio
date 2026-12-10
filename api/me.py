@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
-from _shared import bearer_token, env_config, rest_select, send_json, verify_user
+from fruxa_api_shared import bearer_token, env_config, rest_select, send_json, verify_user
 
 
 class handler(BaseHTTPRequestHandler):
