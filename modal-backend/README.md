@@ -57,7 +57,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - The worker writes generated WAV files to a persistent Modal Volume. A private, authenticated download path and automatic deletion/retention policy are not implemented yet.
 - The application-level global compute ledger is set to pause new jobs at **$25 USD per UTC month**, leaving the intended **$5 USD buffer** from the $30 credit target. This is not a provider-side hard spending cap and cannot guarantee zero out-of-pocket charges.
 - The SQL migration is a repository artifact only. It has not been applied to the hosted Supabase project, and no live schema or auth settings have been changed.
-- The current browser UI and legacy API still contain prototype-only localStorage login, Fish Audio key entry, and browser-stored GitHub token flows. They must be replaced before the live site is switched to this backend.
+- The working branch now has a Google OAuth frontend shell, Gmail/Google identity checks, Supabase config and account-usage API endpoints, and security headers. The old localStorage mock login, Fish Audio key handling, browser-token backup, browser voice-cloning prototype, canvas upscaler, and Hugging Face Space files were removed from this branch. The generation API intentionally returns a disabled response and never accepts scripts until the privacy and cost gates are resolved.
 
 ## Migration status
 
