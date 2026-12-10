@@ -54,6 +54,13 @@ class WorkerContractTests(unittest.TestCase):
         self.assertTrue(all(0 < len(chunk) <= 80 for chunk in chunks))
         self.assertEqual(" ".join(" ".join(chunks).split()), " ".join(source.split()))
 
+    def test_billing_guard_uses_metered_cost_and_25_usd_cutoff(self):
+        self.assertIn("summary.metered_cost", SOURCE)
+        self.assertIn("metered_cost >= 25.0", SOURCE)
+        self.assertIn('modal.Cron("*/1 * * * *")', SOURCE)
+        self.assertIn("def assert_compute_allowed", SOURCE)
+        self.assertGreaterEqual(SOURCE.count("assert_compute_allowed()"), 3)
+
     def test_worker_has_no_external_fish_api_dependency(self):
         self.assertNotIn("api.fish.audio", SOURCE.lower())
         self.assertNotIn("fish_key", SOURCE.lower())
