@@ -24,3 +24,5 @@ jobs:
 
       - name: Compile worker without importing or running it
         run: python -m py_compile modal-backend/worker.py
+      - name: Run dependency-free worker contract tests
+        run: python -m unittest discover -s modal-backend/tests -v
