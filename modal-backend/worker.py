@@ -17,7 +17,7 @@ MODEL_REPO = "https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-T
 MODEL_REVISION = "7419a0506e0ea8ec4ed3ea8426df1c0363a7a6e5"
 VOICE_BASE = (
     "https://raw.githubusercontent.com/guccidone0036-web/"
-    "fruxastudio/main/voices/"
+    "fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/"
 )
 
 VOICE_FILES = {
@@ -172,6 +172,8 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
 
     combined = torch.cat(audio_parts).numpy().astype(np.float32)
     job_id = job_id or uuid.uuid4().hex
+    if not re.fullmatch(r"[a-f0-9]{32}", job_id):
+        raise ValueError("Invalid job identifier.")
     output_path = Path(OUTPUT_DIR) / f"{job_id}.wav"
     torchaudio.save(str(output_path), torch.from_numpy(combined).unsqueeze(0), model.sr)
     output_volume.commit()
