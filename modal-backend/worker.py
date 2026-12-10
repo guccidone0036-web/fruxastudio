@@ -167,6 +167,7 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
             exaggeration=EXAGGERATION,
             temperature=TEMPERATURE,
             cfg_weight=CFG_WEIGHT,
+            language_id="hi",
         )
         audio_parts.append(wav.detach().cpu().reshape(-1))
 
