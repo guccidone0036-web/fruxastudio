@@ -47,7 +47,7 @@ class FrontendSafetyTests(unittest.TestCase):
 
     def test_vercel_security_headers_exist(self):
         config = (ROOT / "vercel.json").read_text(encoding="utf-8")
-        for header in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
+        for header in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security"):
             self.assertIn(header, config)
 
 
