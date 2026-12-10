@@ -112,6 +112,19 @@ def _pause_and_alert(reason: str) -> None:
         )
 
 
+def _pause_and_alert(reason: str) -> None:
+    already_alerted = _pause_compute_budget(reason)
+    if not already_alerted and _send_owner_gmail_alert(
+        "Fruxa Studio: voice generation paused at the $25 Modal budget guard",
+        reason + "\n\nFruxa has blocked new voice generation and stops active generation at the next chunk boundary. The account owner must review Modal Usage & Billing before any restart."
+    ):
+        _admin_request(
+            "compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + _current_month_start()}),
+            "PATCH",
+            {"billing_alert_sent_at": datetime.now(timezone.utc).isoformat()},
+        )
+
+
 def assert_compute_allowed() -> None:
     query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"paused,billing_pause_reason","limit":"1"})
     rows = _admin_request("compute_budget?" + query)
@@ -120,16 +133,15 @@ def assert_compute_allowed() -> None:
     try:
         summary = modal.Workspace.from_context().billing.summary()
         metered_cost = float(summary.metered_cost)
-        if metered_cost >= 25.0:
-            reason = "Modal metered cost reached the $25.00 USD Fruxa cutoff: $" + format(metered_cost, ".4f")
-            _pause_and_alert(reason)
-            raise RuntimeError("Fruxa voice generation stopped: the $25 Modal usage cutoff has been reached.")
-    except RuntimeError:
-        raise
     except Exception as exc:
         reason = "Modal billing status could not be verified; generation is paused fail-closed: " + type(exc).__name__
         _pause_and_alert(reason)
         raise RuntimeError("Fruxa voice generation stopped because Modal billing could not be verified.") from exc
+    if metered_cost >= 25.0:
+        reason = "Modal metered cost reached the $25.00 USD Fruxa cutoff: $" + format(metered_cost, ".4f")
+        _pause_and_alert(reason)
+        raise RuntimeError("Fruxa voice generation stopped: the $25 Modal usage cutoff has been reached.")
+
 
 def _send_owner_gmail_alert(subject: str, body: str) -> bool:
     owner = os.environ.get("FRUXA_OWNER_EMAIL", "").strip()
