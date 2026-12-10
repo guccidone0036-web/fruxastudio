@@ -99,3 +99,78 @@ def rest_rpc(base_url, anon_key, token, function, payload):
     )
     with urllib.request.urlopen(request, timeout=8) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+def admin_config():
+    base = env_config()
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not base or not service_key or len(service_key) > 8192:
+        return None
+    return base[0], service_key
+
+
+def rest_admin_select(base_url, service_key, table, query):
+    if table not in {"profiles", "monthly_usage"}:
+        raise ValueError("Unsupported admin table")
+    rows = []
+    offset = 0
+    while True:
+        params = dict(query)
+        params["limit"] = "1000"
+        url = base_url + "/rest/v1/" + table + "?" + urllib.parse.urlencode(params)
+        request = urllib.request.Request(
+            url,
+            headers={
+                "apikey": service_key,
+                "Authorization": "Bearer " + service_key,
+                "Accept": "application/json",
+                "Range": f"{offset}-{offset + 999}",
+            },
+            method="GET",
+        )
+        with urllib.request.urlopen(request, timeout=12) as response:
+            page = json.loads(response.read().decode("utf-8"))
+        if not isinstance(page, list):
+            raise ValueError("Unexpected admin database response")
+        rows.extend(page)
+        if len(page) < 1000:
+            return rows
+        offset += 1000
+
+
+def rest_admin_patch(base_url, service_key, table, query, payload):
+    if table not in {"profiles", "compute_budget"}:
+        raise ValueError("Unsupported admin table")
+    url = base_url + "/rest/v1/" + table + "?" + urllib.parse.urlencode(query)
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "apikey": service_key,
+            "Authorization": "Bearer " + service_key,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        },
+        method="PATCH",
+    )
+    with urllib.request.urlopen(request, timeout=12) as response:
+        response.read()
+
+
+def rest_admin_upsert(base_url, service_key, table, payload):
+    if table != "compute_budget":
+        raise ValueError("Unsupported admin table")
+    url = base_url + "/rest/v1/" + table + "?on_conflict=month_start"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "apikey": service_key,
+            "Authorization": "Bearer " + service_key,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=12) as response:
+        response.read()
