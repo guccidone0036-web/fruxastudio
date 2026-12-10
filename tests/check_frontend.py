@@ -12,6 +12,9 @@ class FrontendSafetyTests(unittest.TestCase):
         self.assertIn('<script src="/app.js"></script>', html)
         self.assertNotIn("<script>", html)
         self.assertIn("fruxa_device_quota_id_v1", (ROOT / "app.js").read_text(encoding="utf-8"))
+        self.assertIn('id="ownerToggle"', html)
+        self.assertIn('id="ownerPanel"', html)
+        self.assertIn('fetch("/api/owner"', (ROOT / "app.js").read_text(encoding="utf-8"))
         script = (ROOT / "app.js").read_text(encoding="utf-8")
         with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
             handle.write(script)
