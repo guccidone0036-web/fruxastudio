@@ -127,8 +127,15 @@ class handler(BaseHTTPRequestHandler):
             )
             if payload["action"] == "enable":
                 if not rows:
-                    return send_json(self, 409, {"error": "Compute budget row missing. Billing setup must be completed first."})
-                if rows[0].get("paused") is not False:
+                    rest_admin_upsert(base_url, service_key, "compute_budget", {
+                        "month_start": month, "cap_usd": 25, "used_usd": 0,
+                        "reserved_usd": 0, "paused": False, "manual_enabled": False,
+                    })
+                    rows = rest_admin_select(
+                        base_url, service_key, "compute_budget",
+                        {"select": "manual_enabled,paused", "month_start": "eq." + month, "limit": "1"},
+                    )
+                if not rows or rows[0].get("paused") is not False:
                     return send_json(self, 409, {"error": "Automatic billing pause is active. Manual ON cannot bypass it."})
                 rest_admin_patch(
                     base_url, service_key, "compute_budget",
