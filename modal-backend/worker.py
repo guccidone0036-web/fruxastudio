@@ -22,38 +22,33 @@ MODEL_REPO = "https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-T
 MODEL_REVISION = "7419a0506e0ea8ec4ed3ea8426df1c0363a7a6e5"
 VOICE_BASE = (
     "https://raw.githubusercontent.com/guccidone0036-web/"
-    "fruxastudio/fruxa-own-voice-engine-lab/voices/"
+    "fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/"
 )
-VOICE_REGISTRY_PATH = Path(__file__).resolve().parent.parent / "voices" / "registry.json"
 
-
-def _load_voice_registry() -> dict[str, str]:
-    """Load the editable voice list from voices/registry.json."""
-    try:
-        data = json.loads(VOICE_REGISTRY_PATH.read_text(encoding="utf-8"))
-        entries = data["voices"]
-        if data.get("version") != 1 or not isinstance(entries, list) or not entries:
-            raise ValueError("Unsupported or empty voice registry.")
-        result = {}
-        filenames = set()
-        for entry in entries:
-            if not isinstance(entry, dict):
-                raise ValueError("Invalid voice registry entry.")
-            name, filename = entry.get("name"), entry.get("file")
-            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9 _-]{0,39}", name):
-                raise ValueError("Invalid voice name in registry.")
-            if not isinstance(filename, str) or not re.fullmatch(r"[0-9]{2}_[a-z0-9_]+\\.mp3", filename):
-                raise ValueError("Invalid voice filename in registry.")
-            if name in result or filename in filenames:
-                raise ValueError("Duplicate voice name or filename in registry.")
-            result[name] = filename
-            filenames.add(filename)
-        return result
-    except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Voice registry is missing or invalid; generation is blocked.") from exc
-
-
-VOICE_FILES = _load_voice_registry()
+VOICE_FILES = {
+    "Shima": "01_shima_child_girl.mp3",
+    "Diya": "02_diya_child_girl.mp3",
+    "Riya": "03_riya_child_girl.mp3",
+    "Zoya": "04_zoya_young_woman.mp3",
+    "Neha": "05_neha_young_woman.mp3",
+    "Kavita": "06_kavita_adult_woman.mp3",
+    "Ananya": "07_ananya_adult_woman.mp3",
+    "Sunita": "08_sunita_adult_woman.mp3",
+    "Priya": "09_priya_adult_woman.mp3",
+    "Meera": "10_meera_adult_woman.mp3",
+    "Pooja": "11_pooja_adult_woman.mp3",
+    "Raju": "12_raju_young_man.mp3",
+    "Vikram": "13_vikram_young_man.mp3",
+    "Nikhil": "14_nikhil_young_man.mp3",
+    "Karan": "15_karan_young_man.mp3",
+    "Chintu": "16_chintu_young_boy.mp3",
+    "Raj": "17_raj_senior_man.mp3",
+    "Aarav": "18_aarav_adult_man.mp3",
+    "Rameshwar": "19_rameshwar_senior_man.mp3",
+    "Kabir": "20_kabir_adult_man.mp3",
+    "Suresh": "21_suresh_senior_man.mp3",
+    "Mahesh": "22_mahesh_senior_man.mp3",
+}
 
 EXAGGERATION = 0.35
 CFG_WEIGHT = 0.5
