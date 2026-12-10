@@ -1,6 +1,6 @@
 # Fruxa Studio Modal Backend
 
-This folder is the isolated Modal migration target. It does not replace the existing Hugging Face prototype, modify the live frontend, or deploy anything.
+This folder is the isolated Modal migration target. It does not replace the existing prototype, modify the live frontend, or deploy anything. Modal is the only planned compute/hosting platform.
 
 ## Product rules
 
@@ -24,6 +24,13 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - A warning threshold is intentionally not hard-coded yet; it needs the owner's confirmation.
 - This application-side guard is not a guaranteed provider billing cap. Configure a provider-side workspace budget/spend limit where available, monitor the Modal dashboard, and have an adult account owner review billing settings. Active jobs, reporting delays, and non-compute charges can cause overshoot.
 
+## Hosting clarification
+
+- Modal runs the GPU worker and is the planned compute host. We are not creating or paying for a Hugging Face Space, Gradio app, or Hugging Face Docker runtime.
+- The current pinned Hindi inference source is downloaded from the public Hindi Chatterbox Space repository during Modal image build, but its app is not launched and Gradio is not installed. This is source-code retrieval, not hosted compute.
+- The dedicated Hindi model checkpoints are published in a public model repository. Modal downloads them for inference; no Hugging Face GPU/Space subscription is part of this design.
+- If the owner later wants zero Hugging Face download dependency, the model files can be mirrored into an owner-controlled Modal Volume after checking model license and storage size. The Hindi checkpoint is roughly 2.1 GB, so this should be done deliberately.
+
 ## Intended architecture
 
 1. Existing Fruxa Studio frontend authenticates users with Google sign-in.
@@ -46,7 +53,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 ## Migration status
 
 - [x] Existing Hugging Face prototype inspected.
-- [x] Initial isolated Modal GPU worker prototype added (`worker.py`); not yet built, syntax-tested in Modal, or run against the model.
+- [x] Initial isolated Modal GPU worker prototype added (`worker.py`); it installs inference dependencies directly and does not install or launch Gradio. Not yet built or run against the model.
 - [ ] Long-job API and status handling (worker currently writes an internal artifact to a Modal Volume; no user-facing job API yet).
 - [ ] Trusted authentication and per-user quota enforcement.
 - [ ] Monthly compute-usage guard and provider-side budget review (not implemented; worker must only be called through a trusted gate).
