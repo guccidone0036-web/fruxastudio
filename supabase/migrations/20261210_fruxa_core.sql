@@ -41,8 +41,8 @@ create index if not exists generation_jobs_user_month_idx
 create index if not exists generation_jobs_device_status_idx
   on public.generation_jobs (device_hash, status);
 
--- One lifetime free allowance per persistent browser-profile token, shared across accounts.
--- Only a SHA-256 hash is stored; no device fingerprint or IP address is collected.
+-- Interim limit: 2 lifetime free minutes per persistent browser-profile token, shared across accounts.
+-- This is not physical-device-wide enforcement. Only a SHA-256 hash is stored; no device fingerprint or IP address is collected.
 create table if not exists public.device_free_usage (
   device_hash text primary key check (device_hash ~ '^[0-9a-f]{64}$'),
   free_seconds_used integer not null default 0 check (free_seconds_used >= 0),
@@ -191,7 +191,7 @@ begin
   end if;
 
   v_audio_limit := case v_plan
-    when 'free' then 300
+    when 'free' then 120
     when 'basic' then 3600
     when 'premium' then 8400
     else 0
