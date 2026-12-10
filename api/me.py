@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
-from fruxa_api_shared import bearer_token, env_config, rest_select, send_json, verify_user
+from fruxa_api_shared import bearer_token, device_hash, env_config, rest_rpc, rest_select, send_json, verify_user
 
 
 class handler(BaseHTTPRequestHandler):
@@ -15,6 +15,9 @@ class handler(BaseHTTPRequestHandler):
             return send_json(self, 401, {"error": "Valid Gmail sign-in required"})
 
         month_start = datetime.now(timezone.utc).date().replace(day=1).isoformat()
+        current_device_hash = device_hash(self)
+        if not current_device_hash:
+            return send_json(self, 400, {"error": "Device quota token missing. Page refresh karke dobara sign in karein."})
         try:
             profiles = rest_select(
                 base_url, anon_key, token, "profiles",
@@ -27,7 +30,7 @@ class handler(BaseHTTPRequestHandler):
             if plan not in ("free", "basic", "premium"):
                 return send_json(self, 503, {"error": "Account plan configuration invalid hai."})
             if plan == "free":
-                used = int(profile.get("free_seconds_used") or 0)
+                used = int(rest_rpc(base_url, anon_key, token, "claim_fruxa_device", {"p_device_hash": current_device_hash}) or 0)
             else:
                 rows = rest_select(
                     base_url, anon_key, token, "monthly_usage",
