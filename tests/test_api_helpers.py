@@ -39,6 +39,14 @@ class ApiHelperTests(unittest.TestCase):
         with patch("fruxa_api_shared.urllib.request.urlopen", return_value=Response({"id":"u1","email":"person@gmail.com","app_metadata":{"provider":"email"}})):
             self.assertIsNone(shared.verify_user("https://example.supabase.co","anon","token"))
 
+    def test_device_id_is_hashed_and_validated(self):
+        class Request:
+            headers = {"X-Fruxa-Device-Id":"123e4567-e89b-42d3-a456-426614174000"}
+        value = shared.device_hash(Request())
+        self.assertEqual(len(value), 64)
+        Request.headers = {"X-Fruxa-Device-Id":"not-a-device-id"}
+        self.assertIsNone(shared.device_hash(Request()))
+
     def test_rest_select_has_table_allowlist(self):
         with self.assertRaises(ValueError):
             shared.rest_select("https://example.supabase.co","anon","token","auth.users",{})
