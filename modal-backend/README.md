@@ -56,10 +56,11 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - [x] Existing Hugging Face prototype inspected.
 - [x] Initial isolated Modal GPU worker prototype added (`worker.py`); it installs inference dependencies directly, does not install or launch Gradio, and persists downloaded checkpoints in a Modal Volume. Not yet built or run against the model.
 - [ ] Long-job API and status handling (worker currently writes an internal artifact to a Modal Volume; no user-facing job API yet).
-- [ ] Connect an owner-approved Supabase project (the connected Supabase account currently returns no projects) and implement Google OAuth/JWT verification.
+- [ ] Configure the existing Fruxa Studio Supabase project and implement Google OAuth/JWT verification; no auth schema or production integration has been completed.
 - [ ] Trusted authentication and per-user quota enforcement.
 - [ ] Modal workspace/account setup and a verified usage source for the $25 stop guard (not implemented; worker must only be called through a trusted gate).
-- [x] Match the official Hindi demo's loader call and explicitly pass `language_id="hi"` to generation.
-- [ ] Verify the pinned source revision contains the same Hindi loader/model defaults, then run a controlled Modal model-load and short audio test with owner-approved compute.
+- [x] Match the pinned Hindi demo loader and single-language `generate()` call (no `language_id` argument).
+- [x] Verify the pinned source revision uses the same Hindi loader and single-language inference API.
+- [ ] Run a controlled Modal model-load and short audio test with owner-approved compute.
 - [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
 - [ ] Owner approval before any deployment or live integration.
