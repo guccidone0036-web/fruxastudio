@@ -1,5 +1,6 @@
 import os
 import re
+import random
 import tempfile
 import requests
 import numpy as np
@@ -136,7 +137,10 @@ def generate_audio(text, voice_name):
     # Fixed seed and the exact values selected by the user.
     torch.manual_seed(RANDOM_SEED)
     if torch.cuda.is_available():
+        torch.cuda.manual_seed(RANDOM_SEED)
         torch.cuda.manual_seed_all(RANDOM_SEED)
+    random.seed(RANDOM_SEED)
+    np.random.seed(RANDOM_SEED)
 
     for part in chunks:
         wav = model.generate(
