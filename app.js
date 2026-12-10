@@ -136,7 +136,7 @@
       const config=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(config.error || "Server configuration missing hai.");
       supabaseClient=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
-        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+        auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
       });
       const {data:{session},error}=await supabaseClient.auth.getSession();
       if(error) throw error;
