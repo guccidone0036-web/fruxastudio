@@ -4,7 +4,7 @@ This is a code/setup checklist for the isolated working branch. Nothing in this 
 
 ## Product configuration
 
-- Free: 5 minutes total per account (lifetime), no image upscaler.
+- Free: 5 minutes lifetime per persistent browser-profile token, shared across accounts on that profile; no image upscaler.
 - Basic: ₹100/month, 60 minutes per billing month, image upscaler enabled.
 - Premium: ₹200/month, 140 minutes per billing month, image upscaler enabled.
 - All plans use the same 22 prepared reference voices and the same voice-generation features.
@@ -14,11 +14,11 @@ This is a code/setup checklist for the isolated working branch. Nothing in this 
 
 ## External setup that still requires an authorized account owner
 
-1. Review Supabase's current Google OAuth setup, configure the Google provider, and allow only the intended Google account audience. The browser code must use the Supabase publishable/anon key only; never put the service-role key in frontend code.
+1. Review Supabase's current Google OAuth setup, configure the Google provider, and allow only the intended Google account audience. Set `FRUXA_OWNER_EMAIL` to the one approved owner Gmail. The browser code must use the Supabase publishable/anon key only; never put the service-role key in frontend code.
 2. Review and apply the SQL migration to the intended Supabase project only after an adult account owner reviews the schema and policies. The migration in this repository has not been applied.
-3. Configure server-only Vercel environment variables after the backend API is implemented and reviewed. Never paste credentials into chat or commit them to GitHub.
+3. Configure server-only Vercel environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `FRUXA_OWNER_EMAIL`. Never paste credentials into chat or commit them to GitHub.
 4. Create a Modal proxy token for the backend service only after the privacy and cost gates below are resolved. Keep it out of the browser and GitHub.
-5. Verify Modal's current provider-side budget behavior and billing protections. The $25 application ledger cannot guarantee that provider charges will never exceed $25.
+5. Configure Modal Workspace spend limit as an adult account owner. A scheduled monitor checks `Workspace.billing.summary()` every five minutes and pauses Fruxa if billed cost is non-zero or billing status cannot be verified. This is a secondary guard, not a replacement for Modal's own spend limit.
 6. Run a short, explicitly approved GPU benchmark only after billing is reviewed. Measure actual billed GPU + CPU + memory cost, cold-start/model-download behavior, audio seconds per wall-clock second, and all non-compute charges.
 7. Use the benchmark to set a conservative maximum job reservation. Until this exists, generation must remain disabled.
 8. Test Shima first, then all 22 reference voices individually. Do not advertise voice quality or named-emotion support before listening to the generated outputs.
@@ -34,3 +34,12 @@ Modal's published security documentation says Function inputs and outputs may be
 The working branch now contains a Google OAuth frontend shell, Gmail/Google identity checks, server-side Supabase config delivery, an authenticated account-usage endpoint, security headers, and a disabled-by-default generation endpoint. The script editor does not persist scripts to localStorage or send them to the server. Speaker voice selections are held only in page memory. Old browser password login, Fish Audio key handling, GitHub-token backup, browser voice-cloning prototype, canvas upscaler, and Hugging Face Space prototype files were removed from this branch.
 
 The UI and API are not live yet. Google OAuth provider setup, Vercel environment variables, SQL migration application, Modal privacy-safe request design, cost benchmark, multi-speaker orchestration, emotion validation, AI upscaler model, and private audio delivery remain pending. Keep the production site untouched until the owner has reviewed and explicitly approved deployment.
+
+
+## Owner dashboard and automatic billing pause
+
+- Owner access is selected only by server-side `FRUXA_OWNER_EMAIL`; never hardcode an owner email in browser code.
+- Owner dashboard reports total accounts, users active in the last 30 days, per-account generated audio duration, and all-user total generated duration from succeeded generation-job records.
+- Modal scheduled billing monitor checks current-cycle `billed_cost` every five minutes. A positive billed amount or an unreadable billing summary pauses new generation. The worker checks the pause flag before model load and between text chunks, failing closed if the guard cannot be read.
+- If Gmail OAuth sender credentials are configured in Modal Secrets, a one-time alert is sent to `FRUXA_OWNER_EMAIL`. Secret names: `FRUXA_OWNER_EMAIL`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. The Gmail refresh token must have Gmail send permission and be managed by the adult account owner.
+- This application guard does not stop unrelated Modal apps and cannot eliminate billing-report delays or non-compute charges. Configure Modal's provider-side Workspace spend limit first.
