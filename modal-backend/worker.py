@@ -99,11 +99,37 @@ def _admin_request(path: str, method: str = "GET", payload: dict | None = None):
         raw = response.read()
     return json.loads(raw.decode("utf-8")) if raw else None
 
+def _pause_and_alert(reason: str) -> None:
+    already_alerted = _pause_compute_budget(reason)
+    if not already_alerted and _send_owner_gmail_alert(
+        "Fruxa Studio: voice generation paused at the $25 Modal budget guard",
+        reason + "\n\nFruxa has blocked new voice generation and stops active generation at the next chunk boundary. The account owner must review Modal Usage & Billing before any restart."
+    ):
+        _admin_request(
+            "compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + _current_month_start()}),
+            "PATCH",
+            {"billing_alert_sent_at": datetime.now(timezone.utc).isoformat()},
+        )
+
+
 def assert_compute_allowed() -> None:
     query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"paused,billing_pause_reason","limit":"1"})
     rows = _admin_request("compute_budget?" + query)
     if not isinstance(rows, list) or not rows or rows[0].get("paused") is not False:
         raise RuntimeError("Fruxa voice generation paused or billing guard unavailable.")
+    try:
+        summary = modal.Workspace.from_context().billing.summary()
+        metered_cost = float(summary.metered_cost)
+        if metered_cost >= 25.0:
+            reason = "Modal metered cost reached the $25.00 USD Fruxa cutoff: $" + format(metered_cost, ".4f")
+            _pause_and_alert(reason)
+            raise RuntimeError("Fruxa voice generation stopped: the $25 Modal usage cutoff has been reached.")
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        reason = "Modal billing status could not be verified; generation is paused fail-closed: " + type(exc).__name__
+        _pause_and_alert(reason)
+        raise RuntimeError("Fruxa voice generation stopped because Modal billing could not be verified.") from exc
 
 def _send_owner_gmail_alert(subject: str, body: str) -> bool:
     owner = os.environ.get("FRUXA_OWNER_EMAIL", "").strip()
@@ -135,24 +161,21 @@ def _pause_compute_budget(reason: str) -> bool:
         _admin_request("compute_budget","POST",{"month_start":month,"cap_usd":25,"used_usd":0,"reserved_usd":0,**pause})
     return alerted
 
-@app.function(schedule=modal.Cron("*/5 * * * *"), cpu=1, memory=1024, timeout=90, max_containers=1)
+@app.function(schedule=modal.Cron("*/1 * * * *"), cpu=1, memory=1024, timeout=90, max_containers=1)
 def monitor_modal_billing():
-    """Pause Fruxa when billed cost appears or billing status cannot be verified."""
-    reason = None
+    """Pause Fruxa at $25 of metered usage, or fail closed if billing is unavailable."""
     try:
         summary = modal.Workspace.from_context().billing.summary()
-        billed_cost = float(summary.billed_cost)
-        if billed_cost > 0:
-            reason = "Modal reports non-zero billed cost this cycle: $" + format(billed_cost, ".4f")
-    except Exception:
-        reason = "Modal billing summary could not be verified; fail-closed pause applied."
-    if not reason: return {"status":"within_included_credits"}
-    already_alerted = _pause_compute_budget(reason)
-    if not already_alerted and _send_owner_gmail_alert("Fruxa Studio: voice generation paused for billing safety",
-        reason + "\n\nNew voice jobs have been paused. Ask the account owner to review Modal Usage & Billing and the Workspace spend limit before any restart."):
-        _admin_request("compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + _current_month_start()}),
-            "PATCH", {"billing_alert_sent_at":datetime.now(timezone.utc).isoformat()})
-    return {"status":"paused","reason":reason}
+        metered_cost = float(summary.metered_cost)
+        if metered_cost >= 25.0:
+            reason = "Modal metered cost reached the $25.00 USD Fruxa cutoff: $" + format(metered_cost, ".4f")
+            _pause_and_alert(reason)
+            return {"status":"paused","reason":reason}
+        return {"status":"within_25_usd_cutoff","metered_cost_usd":metered_cost}
+    except Exception as exc:
+        reason = "Modal billing status could not be verified; fail-closed pause applied: " + type(exc).__name__
+        _pause_and_alert(reason)
+        return {"status":"paused","reason":reason}
 
 def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
     sentences = re.split(r"(?<=[।.!?])\s+", text)
