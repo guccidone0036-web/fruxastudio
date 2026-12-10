@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: "20"
       - name: Compile API and Modal worker
-        run: python -m py_compile api/_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
+        run: python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
       - name: Run dependency-free Python contract tests
         run: python -m unittest discover -s modal-backend/tests -v
       - name: Check frontend JavaScript and security contracts
