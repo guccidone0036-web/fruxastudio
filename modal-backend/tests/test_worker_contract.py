@@ -1,4 +1,5 @@
 import ast
+import json
 import pathlib
 import re
 import unittest
@@ -50,12 +51,20 @@ def load_compute_guard():
 
 
 class WorkerContractTests(unittest.TestCase):
-    def test_exactly_22_reference_voices(self):
-        voices = assignment("VOICE_FILES")
-        self.assertEqual(len(voices), 22)
-        self.assertEqual(len(set(voices.values())), 22)
-        self.assertIn("Shima", voices)
-        self.assertIn("Mahesh", voices)
+    def test_reference_voices_load_from_separate_registry(self):
+        registry_path = WORKER.parents[1] / "voices" / "registry.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        entries = registry["voices"]
+        names = [entry["name"] for entry in entries]
+        filenames = [entry["file"] for entry in entries]
+        self.assertEqual(registry["version"], 1)
+        self.assertEqual(len(entries), 22)
+        self.assertEqual(len(set(names)), 22)
+        self.assertEqual(len(set(filenames)), 22)
+        self.assertIn("Shima", names)
+        self.assertIn("Mahesh", names)
+        self.assertTrue(all(re.fullmatch(r"[0-9]{2}_[a-z0-9_]+\\.mp3", name) for name in filenames))
+        self.assertIn("_load_voice_registry()", SOURCE)
 
     def test_natural_baseline_is_preserved(self):
         self.assertEqual(assignment("EXAGGERATION"), 0.35)
