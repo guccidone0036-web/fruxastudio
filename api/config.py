@@ -1,5 +1,5 @@
 from http.server import BaseHTTPRequestHandler
-from _shared import env_config, send_json
+from fruxa_api_shared import env_config, send_json
 
 
 class handler(BaseHTTPRequestHandler):
