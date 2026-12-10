@@ -25,8 +25,8 @@ jobs:
           node-version: "20"
       - name: Compile and import API and Modal worker modules
         run: |
-          python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
-          python -c "import api.config, api.me, api.tts"
+          python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/owner.py api/tts.py modal-backend/worker.py
+          python -c "import api.config, api.me, api.owner, api.tts"
       - name: Run dependency-free Python contract tests
         run: python -m unittest discover -s modal-backend/tests -v && python -m unittest discover -s tests -v
       - name: Check frontend JavaScript and security contracts
