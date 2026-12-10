@@ -22,13 +22,15 @@ This is a code/setup checklist for the isolated working branch. Nothing in this 
 6. Run a short, explicitly approved GPU benchmark only after billing is reviewed. Measure actual billed GPU + CPU + memory cost, cold-start/model-download behavior, audio seconds per wall-clock second, and all non-compute charges.
 7. Use the benchmark to set a conservative maximum job reservation. Until this exists, generation must remain disabled.
 8. Test Shima first, then all 22 reference voices individually. Do not advertise voice quality or named-emotion support before listening to the generated outputs.
-9. Select and license-review a self-hosted image-upscaling model. The current legacy browser canvas resize/sharpen code is not an AI upscaler and must not be presented as one.
+9. Select and license-review a self-hosted image-upscaling model. The old canvas resize/sharpen prototype has been removed; do not call the feature an AI upscaler until a real model is integrated and tested.
 10. Build and test private audio delivery, authorization, expiry, and automatic file deletion before users can download generated audio.
 
 ## Privacy blocker
 
 Modal's published security documentation says Function inputs and outputs may be retained for up to 7 days. The current Modal worker accepts the full script as a Function input. This conflicts with the project's no-script-retention requirement. Do not use real user scripts or deploy the worker until the request architecture is changed to a retention-compatible path, or the owner knowingly revises the privacy requirement after reviewing the provider terms.
 
-## Legacy frontend warning
+## Current code state
 
-The existing root `index.html` is still the earlier prototype. It includes localStorage-based mock login, browser-stored Fish Audio and GitHub tokens, browser-side voice cloning, and a canvas-based upscaler. Those flows are not the final secure product. Keep the live site untouched until the replacement Google-authenticated frontend and trusted backend are completed and reviewed.
+The working branch now contains a Google OAuth frontend shell, Gmail/Google identity checks, server-side Supabase config delivery, an authenticated account-usage endpoint, security headers, and a disabled-by-default generation endpoint. The script editor does not persist scripts to localStorage or send them to the server. Speaker voice selections are held only in page memory. Old browser password login, Fish Audio key handling, GitHub-token backup, browser voice-cloning prototype, canvas upscaler, and Hugging Face Space prototype files were removed from this branch.
+
+The UI and API are not live yet. Google OAuth provider setup, Vercel environment variables, SQL migration application, Modal privacy-safe request design, cost benchmark, multi-speaker orchestration, emotion validation, AI upscaler model, and private audio delivery remain pending. Keep the production site untouched until the owner has reviewed and explicitly approved deployment.
