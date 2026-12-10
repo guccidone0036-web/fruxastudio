@@ -47,7 +47,10 @@ def verify_user(base_url, anon_key, token):
     if not isinstance(user, dict) or not user.get("id"):
         return None
     email = str(user.get("email", "")).lower()
-    if not email.endswith("@gmail.com"):
+    app_metadata = user.get("app_metadata") or {}
+    providers = app_metadata.get("providers") or []
+    provider = app_metadata.get("provider")
+    if not email.endswith("@gmail.com") or (provider != "google" and "google" not in providers):
         return None
     return {"id": user["id"], "email": email}
 
