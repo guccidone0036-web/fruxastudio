@@ -58,7 +58,7 @@ def verify_user(base_url, anon_key, token):
 
 
 def rest_select(base_url, anon_key, token, table, query):
-    if table not in {"profiles", "monthly_usage", "generation_jobs", "compute_budget"}:
+    if table not in {"profiles", "monthly_usage", "generation_jobs"}:
         raise ValueError("Unsupported table")
     url = base_url + "/rest/v1/" + table + "?" + urllib.parse.urlencode(query)
     request = urllib.request.Request(
@@ -110,7 +110,7 @@ def admin_config():
 
 
 def rest_admin_select(base_url, service_key, table, query):
-    if table not in {"profiles", "monthly_usage", "generation_jobs"}:
+    if table not in {"profiles", "monthly_usage", "generation_jobs", "compute_budget"}:
         raise ValueError("Unsupported admin table")
     rows = []
     offset = 0
