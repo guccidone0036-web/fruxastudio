@@ -1,4 +1,6 @@
+import hashlib
 import json
+import re
 import os
 import urllib.error
 import urllib.parse
@@ -73,3 +75,27 @@ def rest_select(base_url, anon_key, token, table, query):
     if not isinstance(data, list):
         raise ValueError("Unexpected database response")
     return data
+
+def device_hash(handler):
+    raw = handler.headers.get("X-Fruxa-Device-Id", "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", raw):
+        return None
+    return hashlib.sha256(raw.encode("ascii")).hexdigest()
+
+
+def rest_rpc(base_url, anon_key, token, function, payload):
+    if function != "claim_fruxa_device":
+        raise ValueError("Unsupported RPC")
+    request = urllib.request.Request(
+        base_url + "/rest/v1/rpc/" + function,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "apikey": anon_key,
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=8) as response:
+        return json.loads(response.read().decode("utf-8"))
