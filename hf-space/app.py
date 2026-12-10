@@ -8,7 +8,7 @@ import gradio as gr
 import spaces
 
 # Keep the official Hindi Space's bundled chatterbox/ source directory.
-from chatterbox.src.chatterbox.tts import ChatterboxTTS
+from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL = None
@@ -56,7 +56,7 @@ CHUNK_CHARS = 220
 def get_model():
     global MODEL
     if MODEL is None:
-        MODEL = ChatterboxTTS.from_pretrained(DEVICE)
+        MODEL = ChatterboxMultilingualTTS.from_pretrained(device=DEVICE, t3_model="v3")
     return MODEL
 
 
@@ -131,6 +131,7 @@ def generate_audio(text, voice_name):
     for part in chunks:
         wav = model.generate(
             part,
+            language_id="hi",
             audio_prompt_path=reference_path,
             exaggeration=EXAGGERATION,
             temperature=TEMPERATURE,
