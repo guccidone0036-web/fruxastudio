@@ -40,6 +40,12 @@ textarea{width:100%;min-height:210px;resize:vertical;line-height:1.6}.row{displa
   <div id="appPanel" class="hidden">
     <section id="ownerPanel" class="panel hidden">
       <div class="row between"><h2>Owner Dashboard</h2><button id="ownerRefresh" class="secondary">Refresh stats</button></div>
+      <div class="panel" style="margin:12px 0">
+        <div class="row between"><div><b>Voice compute control</b><p id="ownerComputeState" class="muted small">Status loading…</p></div>
+          <div class="row"><button id="ownerEnable" type="button">Turn ON</button><button id="ownerDisable" type="button" class="danger">Turn OFF</button></div>
+        </div>
+        <p class="muted small">OFF is the default. Automatic $25 billing pause cannot be bypassed with this switch.</p>
+      </div>
       <div class="grid"><div class="stat"><span class="muted">Total users</span><b id="ownerUsers">—</b></div><div class="stat"><span class="muted">Active users (30 days)</span><b id="ownerActive">—</b></div><div class="stat"><span class="muted">Total voice generated</span><b id="ownerHours">—</b><span id="ownerDuration" class="muted small"></span></div></div>
       <div id="ownerTable" style="overflow-x:auto;margin-top:12px"></div><p id="ownerStatus" class="muted small"></p>
     </section>
