@@ -1,6 +1,9 @@
 name: Modal worker safe check
 
 on:
+  push:
+    branches:
+      - fruxa-own-voice-engine-lab
   workflow_dispatch:
 
 permissions:
