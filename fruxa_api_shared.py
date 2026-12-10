@@ -110,7 +110,7 @@ def admin_config():
 
 
 def rest_admin_select(base_url, service_key, table, query):
-    if table not in {"profiles", "monthly_usage"}:
+    if table not in {"profiles", "monthly_usage", "generation_jobs"}:
         raise ValueError("Unsupported admin table")
     rows = []
     offset = 0
