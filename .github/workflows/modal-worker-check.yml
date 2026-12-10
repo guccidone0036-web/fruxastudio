@@ -23,8 +23,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Compile API and Modal worker
-        run: python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
+      - name: Compile and import API and Modal worker modules
+        run: |
+          python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
+          python -c "import api.config, api.me, api.tts"
       - name: Run dependency-free Python contract tests
         run: python -m unittest discover -s modal-backend/tests -v && python -m unittest discover -s tests -v
       - name: Check frontend JavaScript and security contracts
