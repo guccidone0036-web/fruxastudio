@@ -24,6 +24,7 @@ create table if not exists public.generation_jobs (
   month_start date not null,
   status text not null default 'reserved'
     check (status in ('reserved', 'queued', 'running', 'succeeded', 'failed', 'cancelled')),
+  plan_at_reservation text not null check (plan_at_reservation in ('free', 'basic', 'premium')),
   reserved_audio_seconds integer not null check (reserved_audio_seconds > 0),
   actual_audio_seconds integer not null default 0 check (actual_audio_seconds >= 0),
   reserved_compute_usd numeric(12,6) not null check (reserved_compute_usd > 0),
@@ -177,9 +178,9 @@ begin
   end if;
 
   insert into public.generation_jobs (
-    user_id, month_start, status, reserved_audio_seconds, reserved_compute_usd
+    user_id, month_start, status, plan_at_reservation, reserved_audio_seconds, reserved_compute_usd
   ) values (
-    p_user_id, p_month_start, 'reserved', p_audio_seconds, p_reserved_compute_usd
+    p_user_id, p_month_start, 'reserved', v_plan, p_audio_seconds, p_reserved_compute_usd
   ) returning id into v_job_id;
 
   update public.compute_budget
@@ -245,7 +246,7 @@ begin
   where id = p_job_id;
 
   if v_final_status = 'succeeded' then
-    if exists (select 1 from public.profiles where user_id = v_job.user_id and plan = 'free') then
+    if v_job.plan_at_reservation = 'free' then
       update public.profiles
       set free_seconds_used = free_seconds_used + p_actual_audio_seconds,
           updated_at = now()
