@@ -21,7 +21,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             profiles = rest_select(
                 base_url, anon_key, token, "profiles",
-                {"select": "plan,free_seconds_used", "user_id": "eq." + user["id"], "limit": "1"},
+                {"select": "plan", "user_id": "eq." + user["id"], "limit": "1"},
             )
             if not profiles:
                 return send_json(self, 503, {"error": "Database migration abhi apply nahi hui hai."})
