@@ -58,7 +58,7 @@ def verify_user(base_url, anon_key, token):
 
 
 def rest_select(base_url, anon_key, token, table, query):
-    if table not in {"profiles", "monthly_usage"}:
+    if table not in {"profiles", "monthly_usage", "generation_jobs"}:
         raise ValueError("Unsupported table")
     url = base_url + "/rest/v1/" + table + "?" + urllib.parse.urlencode(query)
     request = urllib.request.Request(
