@@ -10,7 +10,6 @@ import spaces
 # Keep the official Hindi Space's bundled chatterbox/ source directory.
 from chatterbox.src.chatterbox.tts import ChatterboxTTS
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL = None
 
 # These are the 22 reference recordings already stored in Fruxa Studio.
@@ -56,7 +55,7 @@ CHUNK_CHARS = 220
 def get_model():
     global MODEL
     if MODEL is None:
-        MODEL = ChatterboxTTS.from_pretrained(device=DEVICE)
+        MODEL = ChatterboxTTS.from_pretrained("cpu")
     return MODEL
 
 
@@ -119,7 +118,9 @@ def generate_audio(text, voice_name):
         raise gr.Error("Maximum 3000 characters are allowed.")
 
     reference_path = get_reference_path(voice_name)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     model = get_model()
+    model.to(device)
     chunks = split_text(text)
     generated = []
 
