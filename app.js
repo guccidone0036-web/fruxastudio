@@ -1,0 +1,149 @@
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    loginPanel:$("loginPanel"), appPanel:$("appPanel"), loginStatus:$("loginStatus"),
+    globalStatus:$("globalStatus"), userEmail:$("userEmail"), signOut:$("signOut"),
+    script:$("scriptText"), speakers:$("speakerList"), scriptStats:$("scriptStats")
+  };
+  let supabaseClient = null;
+  let currentSession = null;
+  const VOICE_BASE = "https://raw.githubusercontent.com/guccidone0036-web/fruxastudio/6ae098940abf37168e47e1618b51299d8a135519/voices/";
+  const PLAN_SECONDS = {free:300,basic:3600,premium:8400};
+
+  function setStatus(el, message, isError) {
+    el.textContent = message || "";
+    el.className = isError ? "err small" : "muted small";
+  }
+  async function apiMe(session) {
+    const response = await fetch("/api/me", {
+      headers: {Authorization:"Bearer " + session.access_token},
+      cache:"no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Account usage load nahi hua.");
+    return data;
+  }
+  function renderAccount(data) {
+    const plan = data.plan;
+    const cap = PLAN_SECONDS[plan];
+    const used = Math.max(0, Number(data.used_seconds || 0));
+    $("planName").textContent = plan.charAt(0).toUpperCase() + plan.slice(1);
+    $("usageValue").textContent = (used / 60).toFixed(1) + " min";
+    $("remainingValue").textContent = (Math.max(0, cap-used) / 60).toFixed(1) + " min";
+    $("usageLimit").textContent = "of " + (cap / 60) + " min";
+    $("usageNote").textContent = plan === "free"
+      ? "Free quota one-time per account hai."
+      : "Paid plan quota har billing month reset hota hai.";
+    $("upscalerStatus").textContent = plan === "free"
+      ? "Free plan mein Image Upscaler included nahi hai."
+      : "Plan access eligible hai, lekin AI model setup aur test pending hai.";
+  }
+  async function showSession(session) {
+    currentSession = session;
+    if (!session) {
+      els.loginPanel.classList.remove("hidden");
+      els.appPanel.classList.add("hidden");
+      els.signOut.classList.add("hidden");
+      els.userEmail.textContent = "";
+      return;
+    }
+    const email = (session.user.email || "").toLowerCase();
+    if (!email.endsWith("@gmail.com")) {
+      await supabaseClient.auth.signOut();
+      throw new Error("Sirf Gmail account allowed hai. Google se Gmail account select karein.");
+    }
+    els.loginPanel.classList.add("hidden");
+    els.appPanel.classList.remove("hidden");
+    els.signOut.classList.remove("hidden");
+    els.userEmail.textContent = email;
+    const data = await apiMe(session);
+    renderAccount(data);
+    updateScriptUI();
+  }
+  function parseSpeakers(text) {
+    const names = new Set();
+    for (const line of text.split(/\r?\n/)) {
+      const match = line.trim().match(/^([^:]{1,35}):\s*(.*)$/);
+      if (match && match[1].trim()) names.add(match[1].trim());
+    }
+    return Array.from(names).slice(0,30);
+  }
+  function updateScriptUI() {
+    const text = els.script.value;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const names = parseSpeakers(text);
+    els.scriptStats.textContent = words + " words · " + names.length + " speakers";
+    els.speakers.replaceChildren();
+    if (!names.length) {
+      const p = document.createElement("p"); p.className="muted"; p.textContent="Script likhne par speakers yahan dikhenge."; els.speakers.append(p); return;
+    }
+    names.forEach((name) => {
+      const row = document.createElement("div"); row.className="voice";
+      const info = document.createElement("div");
+      const title = document.createElement("strong"); title.textContent=name;
+      const hint = document.createElement("div"); hint.className="muted small"; hint.textContent="Voice select karein";
+      info.append(title,hint);
+      const select = document.createElement("select"); select.setAttribute("aria-label",name+" voice");
+      const placeholder = document.createElement("option"); placeholder.value=""; placeholder.textContent="Choose voice"; select.append(placeholder);
+      (window.FRUXA_VOICES || []).forEach((voice) => {
+        const option=document.createElement("option"); option.value=voice.file; option.textContent=voice.name.replace(/^\d+\.\s*/,""); select.append(option);
+      });
+      const preview = document.createElement("button"); preview.className="secondary"; preview.textContent="Preview"; preview.disabled=true;
+      select.addEventListener("change", () => {
+        const voice=(window.FRUXA_VOICES||[]).find(v=>v.file===select.value);
+        hint.textContent=voice ? voice.cat+" · "+voice.name : "Voice select karein";
+        preview.disabled=!voice;
+        preview.onclick=()=>{const audio=new Audio(VOICE_BASE+voice.file);audio.play().catch(()=>setStatus(els.globalStatus,"Voice preview play nahi ho paya.",true));};
+      });
+      row.append(info,select,preview); els.speakers.append(row);
+    });
+  }
+  $("googleLogin").addEventListener("click", async () => {
+    try {
+      setStatus(els.loginStatus,"Google sign-in khol rahe hain…");
+      const {error}=await supabaseClient.auth.signInWithOAuth({
+        provider:"google",
+        options:{redirectTo:window.location.origin,queryParams:{prompt:"select_account"}}
+      });
+      if(error) throw error;
+    } catch(error) { setStatus(els.loginStatus,error.message || "Google sign-in failed.",true); }
+  });
+  els.signOut.addEventListener("click", async () => {
+    const {error}=await supabaseClient.auth.signOut();
+    if(error) setStatus(els.globalStatus,error.message,true);
+    else await showSession(null);
+  });
+  els.script.addEventListener("input",updateScriptUI);
+  $("clearScript").addEventListener("click",()=>{els.script.value="";updateScriptUI();});
+  $("downloadScript").addEventListener("click",()=>{
+    const blob=new Blob([els.script.value],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="fruxa-script.txt";a.click();URL.revokeObjectURL(url);
+  });
+  $("scriptFile").addEventListener("change",async(event)=>{
+    const file=event.target.files && event.target.files[0];if(!file)return;
+    if(file.size>1024*1024){setStatus(els.globalStatus,"TXT file 1 MB se chhoti honi chahiye.",true);return;}
+    els.script.value=await file.text();updateScriptUI();event.target.value="";
+  });
+  async function init() {
+    try {
+      if(!window.supabase || !window.supabase.createClient) throw new Error("Supabase client load nahi hua.");
+      const response=await fetch("/api/config",{cache:"no-store"});
+      const config=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(config.error || "Server configuration missing hai.");
+      supabaseClient=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
+        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+      });
+      const {data:{session},error}=await supabaseClient.auth.getSession();
+      if(error) throw error;
+      await showSession(session);
+      supabaseClient.auth.onAuthStateChange((_event,nextSession)=>{
+        setTimeout(()=>showSession(nextSession).catch(error=>setStatus(els.globalStatus,error.message,true)),0);
+      });
+    } catch(error) {
+      setStatus(els.loginStatus,error.message || "Setup pending hai.",true);
+    }
+  }
+  init();
+})();
