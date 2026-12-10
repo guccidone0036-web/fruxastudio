@@ -28,7 +28,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 
 - Modal runs the GPU worker and is the planned compute host. We are not creating or paying for a Hugging Face Space, Gradio app, or Hugging Face Docker runtime.
 - The current pinned Hindi inference source is downloaded from the public Hindi Chatterbox Space repository during Modal image build, but its app is not launched and Gradio is not installed. This is source-code retrieval, not hosted compute.
-- The dedicated Hindi model is a separate fine-tune (`t3_hi.safetensors`, about 2.14 GB) and must be loaded with the matching multilingual architecture plus its shared companion checkpoints. Its exact loader path is not yet implemented or verified. The current worker's `ChatterboxTTS.from_pretrained("cuda")` call may load the generic base checkpoint instead, so generation must not be treated as Hindi-model-ready until this is fixed.
+- The Hindi model card documents a dedicated Hindi fine-tune (`t3_hi.safetensors`) with multilingual vocabulary shape 2454 and S3 speech vocabulary shape 8194. The official Hindi demo's current `app.py` imports `ChatterboxTTS` from the same `chatterbox.src.chatterbox.tts` path and calls `ChatterboxTTS.from_pretrained("cuda")`; it also passes `language_id="hi"` on every generation call. The worker now passes `language_id="hi"` as well. This confirms the intended loading pattern in the current upstream demo, but the exact pinned source revision used by this worker and a real Modal load/generation test still need verification.
 - The Modal Volume `fruxa-model-cache` is wired to cache Hugging Face Hub downloads, but that cache wiring alone does not prove the correct Hindi checkpoint is being downloaded. No Hugging Face GPU/Space subscription is part of this design.
 - This still uses the public model repository as the initial download source. Removing that download dependency entirely would require a separate license and storage review before mirroring model files.
 
@@ -59,6 +59,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - [ ] Connect an owner-approved Supabase project (the connected Supabase account currently returns no projects) and implement Google OAuth/JWT verification.
 - [ ] Trusted authentication and per-user quota enforcement.
 - [ ] Modal workspace/account setup and a verified usage source for the $25 stop guard (not implemented; worker must only be called through a trusted gate).
-- [ ] Implement and verify the dedicated Hindi fine-tune loader (do not rely on generic `from_pretrained` defaults).
+- [x] Match the official Hindi demo's loader call and explicitly pass `language_id="hi"` to generation.
+- [ ] Verify the pinned source revision contains the same Hindi loader/model defaults, then run a controlled Modal model-load and short audio test with owner-approved compute.
 - [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
 - [ ] Owner approval before any deployment or live integration.
