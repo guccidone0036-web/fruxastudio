@@ -3,7 +3,6 @@
 This is not a public API. Do not expose it until authentication, quota,
 compute-budget monitoring, storage access controls, and tests are complete.
 """
-import os
 import random
 import re
 import tempfile
@@ -52,6 +51,7 @@ RANDOM_SEED = 4
 CHUNK_CHARS = 220
 MAX_SCRIPT_CHARS = 100_000  # provisional guard; final limit must be based on measured duration
 MODEL_DIR = "/opt/fruxa/chatterbox-hi"
+MODEL = None
 OUTPUT_DIR = "/outputs"
 
 app = modal.App(APP_NAME)
@@ -62,14 +62,14 @@ image = (
     .apt_install("git", "git-lfs", "ffmpeg")
     .run_commands(
         f"git clone {MODEL_REPO} {MODEL_DIR}",
-        f"cd {MODEL_DIR} && git checkout {MODEL_REVISION}",
+        f"cd {MODEL_DIR} && git checkout {MODEL_REVISION} && git lfs install && git lfs pull",
         f"cd {MODEL_DIR} && pip install -r requirements.txt",
     )
     .pip_install("requests", "numpy")
 )
 
 def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
-    sentences = re.split(r"(?<=[।.!?])\\s+", text)
+    sentences = re.split(r"(?<=[।.!?])\s+", text)
     chunks, current = [], ""
     for sentence in sentences:
         sentence = sentence.strip()
@@ -109,6 +109,7 @@ def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
 )
 def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) -> dict:
     """Internal prototype: synthesize sequential chunks and save one WAV artifact."""
+    global MODEL
     import sys
     import requests
     import numpy as np
@@ -137,7 +138,9 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
         response.raise_for_status()
         reference_path.write_bytes(response.content)
 
-    model = ChatterboxTTS.from_pretrained("cuda")
+    if MODEL is None:
+        MODEL = ChatterboxTTS.from_pretrained("cuda")
+    model = MODEL
     torch.manual_seed(RANDOM_SEED)
     torch.cuda.manual_seed_all(RANDOM_SEED)
     random.seed(RANDOM_SEED)
