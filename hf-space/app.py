@@ -8,7 +8,7 @@ import gradio as gr
 import spaces
 
 # Keep the official Hindi Space's bundled chatterbox/ source directory.
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+from chatterbox.src.chatterbox.tts import ChatterboxTTS
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL = None
@@ -56,7 +56,7 @@ CHUNK_CHARS = 220
 def get_model():
     global MODEL
     if MODEL is None:
-        MODEL = ChatterboxMultilingualTTS.from_pretrained(device=DEVICE, t3_model="v3")
+        MODEL = ChatterboxTTS.from_pretrained(DEVICE)
     return MODEL
 
 
