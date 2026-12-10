@@ -4,7 +4,7 @@
   const els = {
     loginPanel:$("loginPanel"), appPanel:$("appPanel"), loginStatus:$("loginStatus"),
     globalStatus:$("globalStatus"), userEmail:$("userEmail"), signOut:$("signOut"),
-    script:$("scriptText"), speakers:$("speakerList"), scriptStats:$("scriptStats")
+    script:$("scriptText"), speakers:$("speakerList"), scriptStats:$("scriptStats"), ownerToggle:$("ownerToggle"), ownerPanel:$("ownerPanel")
   };
   let supabaseClient = null;
   let currentSession = null;
@@ -74,7 +74,37 @@
     els.userEmail.textContent = email;
     const data = await apiMe(session);
     renderAccount(data);
+    if (data.is_owner) {
+      els.ownerToggle.classList.remove("hidden");
+      els.ownerPanel.classList.remove("hidden");
+      await loadOwnerStats();
+    } else {
+      els.ownerToggle.classList.add("hidden");
+      els.ownerPanel.classList.add("hidden");
+    }
     updateScriptUI();
+  }
+  async function loadOwnerStats() {
+    if (!currentSession) return;
+    const status = $("ownerStatus");
+    setStatus(status, "Owner stats load ho rahe hain…");
+    try {
+      const response = await fetch("/api/owner", {headers:{Authorization:"Bearer " + currentSession.access_token},cache:"no-store"});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Owner stats load nahi hue.");
+      $("ownerUsers").textContent = String(data.total_users || 0);
+      $("ownerActive").textContent = String(data.active_users_30d || 0);
+      $("ownerHours").textContent = Number(data.generated_hours || 0).toFixed(2) + " hr";
+      const seconds = Number(data.generated_seconds || 0);
+      $("ownerDuration").textContent = Math.floor(seconds/3600) + " hr " + Math.floor((seconds%3600)/60) + " min total";
+      const table = document.createElement("table"); table.style.cssText="width:100%;border-collapse:collapse;font-size:13px;min-width:540px";
+      const thead=document.createElement("thead"), head=document.createElement("tr");
+      ["User Gmail","Plan","Generated","Last active"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="text-align:left;padding:8px;border-bottom:1px solid var(--line)";head.append(th);});
+      thead.append(head);table.append(thead);const tbody=document.createElement("tbody");
+      (data.users||[]).forEach(user=>{const tr=document.createElement("tr");const mins=Math.floor(Number(user.generated_seconds||0)/60);
+        [user.email||"—",user.plan||"free",Math.floor(mins/60)+" hr "+(mins%60)+" min",user.last_seen_at?new Date(user.last_seen_at).toLocaleString():"Not yet active"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.style.cssText="padding:8px;border-bottom:1px solid var(--line)";tr.append(td);});tbody.append(tr);
+      });table.append(tbody);$("ownerTable").replaceChildren(table);setStatus(status,"Stats updated. Total time saved monthly usage ka sum hai.");
+    } catch(error) { setStatus(status,error.message||"Owner stats error.",true); }
   }
   function parseSpeakers(text) {
     const names = new Set();
@@ -116,6 +146,8 @@
       if(select.value) select.dispatchEvent(new Event("change"));
     });
   }
+  els.ownerToggle.addEventListener("click",()=>{els.ownerPanel.classList.toggle("hidden");if(!els.ownerPanel.classList.contains("hidden"))loadOwnerStats();});
+  $("ownerRefresh").addEventListener("click",loadOwnerStats);
   $("googleLogin").addEventListener("click", async () => {
     try {
       setStatus(els.loginStatus,"Google sign-in khol rahe hain…");
