@@ -46,9 +46,9 @@ This folder is the isolated Modal migration target. It does not replace the exis
 ## Migration status
 
 - [x] Existing Hugging Face prototype inspected.
-- [ ] Modal worker implementation.
-- [ ] Long-job API and status handling.
+- [x] Initial isolated Modal GPU worker prototype added (`worker.py`); not yet built, syntax-tested in Modal, or run against the model.
+- [ ] Long-job API and status handling (worker currently writes an internal artifact to a Modal Volume; no user-facing job API yet).
 - [ ] Trusted authentication and per-user quota enforcement.
-- [ ] Monthly compute-usage guard and provider-side budget review.
+- [ ] Monthly compute-usage guard and provider-side budget review (not implemented; worker must only be called through a trusted gate).
 - [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
 - [ ] Owner approval before any deployment or live integration.
