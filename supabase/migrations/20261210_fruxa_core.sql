@@ -6,6 +6,8 @@ revoke all on schema private from public, anon, authenticated;
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   plan text not null default 'free' check (plan in ('free', 'basic', 'premium')),
+  email text,
+  last_seen_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -56,8 +58,18 @@ create table if not exists public.compute_budget (
   used_usd numeric(12,6) not null default 0 check (used_usd >= 0),
   reserved_usd numeric(12,6) not null default 0 check (reserved_usd >= 0),
   paused boolean not null default false,
+  billing_pause_reason text,
+  billing_alert_sent_at timestamptz,
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists last_seen_at timestamptz;
+alter table public.compute_budget add column if not exists billing_pause_reason text;
+alter table public.compute_budget add column if not exists billing_alert_sent_at timestamptz;
+
+update public.profiles p set email = u.email
+from auth.users u where u.id = p.user_id and p.email is distinct from u.email;
 
 create or replace function private.create_fruxa_profile()
 returns trigger
@@ -66,9 +78,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (user_id, plan)
-  values (new.id, 'free')
-  on conflict (user_id) do nothing;
+  insert into public.profiles (user_id, plan, email)
+  values (new.id, 'free', new.email)
+  on conflict (user_id) do update set email = excluded.email, updated_at = now();
   return new;
 end;
 $$;
@@ -76,8 +88,12 @@ $$;
 revoke all on function private.create_fruxa_profile() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created_fruxa_profile on auth.users;
+drop trigger if exists on_auth_user_email_changed_fruxa_profile on auth.users;
 create trigger on_auth_user_created_fruxa_profile
   after insert on auth.users
+  for each row execute function private.create_fruxa_profile();
+create trigger on_auth_user_email_changed_fruxa_profile
+  after update of email on auth.users
   for each row execute function private.create_fruxa_profile();
 
 alter table public.profiles enable row level security;
