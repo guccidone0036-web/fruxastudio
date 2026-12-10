@@ -46,8 +46,10 @@ class FrontendSafetyTests(unittest.TestCase):
         env = (ROOT / ".env.example").read_text(encoding="utf-8").lower()
         self.assertIn("supabase_url=", env)
         self.assertIn("supabase_anon_key=", env)
-        self.assertNotIn("service_role", env)
+        self.assertIn("supabase_service_role_key=", env)
         self.assertNotIn("modal_token", env)
+        frontend = (ROOT / "index.html").read_text(encoding="utf-8").lower() + (ROOT / "app.js").read_text(encoding="utf-8").lower()
+        self.assertNotIn("supabase_service_role_key", frontend)
 
     def test_vercel_security_headers_exist(self):
         config = (ROOT / "vercel.json").read_text(encoding="utf-8")
