@@ -19,7 +19,7 @@ def send_json(handler, status, payload):
 def env_config():
     url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     anon = os.environ.get("SUPABASE_ANON_KEY", "")
-    if not url or not anon:
+    if not url.startswith("https://") or not anon or len(anon) > 4096:
         return None
     return url, anon
 
@@ -27,9 +27,10 @@ def env_config():
 def bearer_token(handler):
     value = handler.headers.get("Authorization", "")
     scheme, _, token = value.partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token or len(token) > 8192:
         return None
-    return token.strip()
+    return token
 
 
 def verify_user(base_url, anon_key, token):
@@ -52,6 +53,8 @@ def verify_user(base_url, anon_key, token):
 
 
 def rest_select(base_url, anon_key, token, table, query):
+    if table not in {"profiles", "monthly_usage"}:
+        raise ValueError("Unsupported table")
     url = base_url + "/rest/v1/" + table + "?" + urllib.parse.urlencode(query)
     request = urllib.request.Request(
         url,
