@@ -27,7 +27,7 @@ textarea{width:100%;min-height:210px;resize:vertical;line-height:1.6}.row{displa
 <main>
   <header class="top">
     <div><h1>Fruxa Studio</h1><div class="muted">Hindi multi-speaker voice studio</div></div>
-    <div class="row"><span id="userEmail" class="muted"></span><button id="signOut" class="danger hidden">Logout</button></div>
+    <div class="row"><span id="userEmail" class="muted"></span><button id="ownerToggle" class="secondary hidden">Owner</button><button id="signOut" class="danger hidden">Logout</button></div>
   </header>
 
   <section id="loginPanel" class="panel">
@@ -38,6 +38,11 @@ textarea{width:100%;min-height:210px;resize:vertical;line-height:1.6}.row{displa
   </section>
 
   <div id="appPanel" class="hidden">
+    <section id="ownerPanel" class="panel hidden">
+      <div class="row between"><h2>Owner Dashboard</h2><button id="ownerRefresh" class="secondary">Refresh stats</button></div>
+      <div class="grid"><div class="stat"><span class="muted">Total users</span><b id="ownerUsers">—</b></div><div class="stat"><span class="muted">Active users (30 days)</span><b id="ownerActive">—</b></div><div class="stat"><span class="muted">Total voice generated</span><b id="ownerHours">—</b><span id="ownerDuration" class="muted small"></span></div></div>
+      <div id="ownerTable" style="overflow-x:auto;margin-top:12px"></div><p id="ownerStatus" class="muted small"></p>
+    </section>
     <section class="panel">
       <div class="row between"><h2>Account & Usage</h2><span id="planName" class="green">Free</span></div>
       <div class="grid">
@@ -74,7 +79,7 @@ textarea{width:100%;min-height:210px;resize:vertical;line-height:1.6}.row{displa
     <section class="panel">
       <h2>Plans</h2>
       <div class="grid">
-        <article class="plan"><h3>Free</h3><div class="price">₹0</div><p class="muted">5 minutes total per account · Image Upscaler nahi</p></article>
+        <article class="plan"><h3>Free</h3><div class="price">₹0</div><p class="muted">5 minutes lifetime per browser profile · Image Upscaler nahi</p></article>
         <article class="plan"><h3>Basic</h3><div class="price">₹100/month</div><p class="muted">60 minutes/month · Image Upscaler access</p></article>
         <article class="plan"><h3>Premium</h3><div class="price">₹200/month</div><p class="muted">2 hours 20 minutes/month · Image Upscaler access</p></article>
       </div>
