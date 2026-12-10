@@ -3,6 +3,7 @@
 This is not a public API. Do not expose it until authentication, quota,
 compute-budget monitoring, storage access controls, and tests are complete.
 """
+import os
 import random
 import re
 import tempfile
@@ -51,11 +52,13 @@ RANDOM_SEED = 4
 CHUNK_CHARS = 220
 MAX_SCRIPT_CHARS = 100_000  # provisional guard; final limit must be based on measured duration
 MODEL_DIR = "/opt/fruxa/chatterbox-hi"
+MODEL_CACHE_DIR = "/model-cache"
 MODEL = None
 OUTPUT_DIR = "/outputs"
 
 app = modal.App(APP_NAME)
 output_volume = modal.Volume.from_name("fruxa-audio-output", create_if_missing=True)
+model_cache_volume = modal.Volume.from_name("fruxa-model-cache", create_if_missing=True)
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -111,7 +114,7 @@ def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
     memory=16384,
     timeout=60 * 60 * 3,
     max_containers=1,
-    volumes={OUTPUT_DIR: output_volume},
+    volumes={OUTPUT_DIR: output_volume, MODEL_CACHE_DIR: model_cache_volume},
 )
 def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) -> dict:
     """Internal prototype: synthesize sequential chunks and save one WAV artifact."""
@@ -145,7 +148,11 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
         reference_path.write_bytes(response.content)
 
     if MODEL is None:
+        # Persist Hugging Face Hub checkpoint downloads on a Modal Volume so
+        # later containers reuse the cached files instead of downloading again.
+        os.environ["HF_HOME"] = f"{MODEL_CACHE_DIR}/huggingface"
         MODEL = ChatterboxTTS.from_pretrained("cuda")
+        model_cache_volume.commit()
     model = MODEL
     torch.manual_seed(RANDOM_SEED)
     torch.cuda.manual_seed_all(RANDOM_SEED)
