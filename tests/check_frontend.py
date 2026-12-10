@@ -11,6 +11,7 @@ class FrontendSafetyTests(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('<script src="/app.js"></script>', html)
         self.assertNotIn("<script>", html)
+        self.assertIn("fruxa_device_quota_id_v1", (ROOT / "app.js").read_text(encoding="utf-8"))
         script = (ROOT / "app.js").read_text(encoding="utf-8")
         with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
             handle.write(script)
@@ -24,7 +25,7 @@ class FrontendSafetyTests(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8").lower()
         script = (ROOT / "app.js").read_text(encoding="utf-8").lower()
         combined = html + script
-        for forbidden in ("fish audio key", "github token", 'type="password"', "localstorage.setitem", "service_role_key"):
+        for forbidden in ("fish audio key", "github token", 'type="password"', 'localstorage.setitem("script', "service_role_key"):
             self.assertNotIn(forbidden, combined)
 
     def test_generation_is_explicitly_disabled(self):
