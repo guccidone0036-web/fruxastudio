@@ -38,6 +38,13 @@ class FrontendSafetyTests(unittest.TestCase):
         voices = (ROOT / "voices.js").read_text(encoding="utf-8")
         self.assertEqual(voices.count("file:"), 22)
 
+    def test_env_template_contains_only_public_supabase_values(self):
+        env = (ROOT / ".env.example").read_text(encoding="utf-8").lower()
+        self.assertIn("supabase_url=", env)
+        self.assertIn("supabase_anon_key=", env)
+        self.assertNotIn("service_role", env)
+        self.assertNotIn("modal_token", env)
+
     def test_vercel_security_headers_exist(self):
         config = (ROOT / "vercel.json").read_text(encoding="utf-8")
         for header in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
