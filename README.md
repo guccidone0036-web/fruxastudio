@@ -5,7 +5,8 @@ Mobile-friendly Hindi multi-speaker voice studio. The active development branch 
 ## Product rules
 
 - Google sign-in; Gmail addresses only.
-- Free: 5 minutes total per account (lifetime).
+- Free target: **5 minutes total per physical device (lifetime)**, shared across every Gmail account and browser on that device; it must never reset by creating another account.
+- Enforcement status: the current web implementation shares the 5-minute counter across accounts only when they use the same persistent browser-profile token. Separate browsers/profiles currently receive different tokens, so true physical-device-wide enforcement is **not yet implemented**. A normal website cannot reliably read a universal hardware ID across browsers; do not describe this as device-wide protection until a privacy-reviewed, reliable device-binding solution is implemented.
 - Basic: ₹100/month, 60 minutes per billing month.
 - Premium: ₹200/month, 140 minutes per billing month.
 - Image Upscaler is excluded from Free and reserved for Basic/Premium after the model is selected and tested.
