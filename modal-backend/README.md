@@ -9,9 +9,9 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - A single user action may submit a long script (target: 30–40 minutes of final audio). The backend may split inference into bounded chunks and combine them into one result.
 - Keep emotion selection as an explicit feature flag until voice-by-voice tests show which controls reliably affect emotion. Do not claim that exaggeration is a semantic emotion control.
 - Never log submitted scripts or generated audio.
-- Require authenticated server-side identity before generation. Enforce monthly per-account duration entitlements server-side; never trust plan or quota values sent by the browser.
+- Require authenticated server-side identity before generation. Enforce one lifetime Free quota per browser-profile token (shared across accounts) and monthly paid duration entitlements server-side; never trust plan or quota values sent by the browser.
 - Plan entitlements:
-  - Free: 5 minutes total per account (lifetime); no image upscaler.
+  - Free: 5 minutes lifetime per persistent browser-profile token, shared across accounts on that profile; no image upscaler.
   - Basic: ₹100/month, 60 minutes of voice generation per billing month; image upscaler enabled.
   - Premium: ₹200/month, 140 minutes of voice generation per billing month; image upscaler enabled.
 - Keep plan checks and image-upscaler access in the trusted backend, not in client-only UI logic.
@@ -73,3 +73,12 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - [ ] Run a controlled Modal model-load and short audio test with owner-approved compute.
 - [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
 - [ ] Owner approval before any deployment or live integration.
+
+
+## Owner dashboard and billing auto-pause
+
+- Owner dashboard is shown only when authenticated Gmail exactly matches server-side `FRUXA_OWNER_EMAIL`. It reports all users, users active over 30 days, each account's generated audio duration, and all-user total voice hours from succeeded generation jobs.
+- `profiles.email` and `profiles.last_seen_at` are maintained by the SQL migration and account endpoint. Owner API uses `SUPABASE_SERVICE_ROLE_KEY` only server-side.
+- A Modal scheduled monitor checks `Workspace.billing.summary().billed_cost` every five minutes. Any non-zero billed amount or unreadable billing summary pauses Fruxa. The worker checks the flag before model load and between text chunks, failing closed if Supabase cannot be checked.
+- Gmail alerts require Modal Secret values `FRUXA_OWNER_EMAIL`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Gmail refresh token must be created and approved by the adult account owner with Gmail send permission.
+- This is an application emergency stop. It does not stop unrelated Modal apps, and provider billing data may lag. Modal Workspace spend limit remains the primary safeguard.
