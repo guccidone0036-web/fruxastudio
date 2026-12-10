@@ -4,8 +4,8 @@ This is a code/setup checklist for the isolated working branch. Nothing in this 
 
 ## Product configuration
 
-- Free product target: 5 minutes lifetime per physical device, shared across all Gmail accounts and browsers on that device; no image upscaler.
-- Current implementation limitation: the shared counter is keyed by a persistent browser-profile token. Separate browsers/profiles currently get separate tokens, so this does **not** yet enforce one quota across a physical device. Do not enable free generation or claim device-wide enforcement until a reliable, privacy-reviewed device-binding approach is implemented.
+- Interim Free product limit: **2 minutes lifetime per browser profile**, shared across accounts in that same profile; no image upscaler. This is intentionally reduced from the planned 5 minutes while physical-device-wide quota enforcement is unresolved.
+- Current implementation limitation: the shared counter is keyed by a persistent browser-profile token. Separate browsers/profiles currently get separate tokens, so this does **not** yet enforce one quota across a physical device. Do not claim device-wide enforcement. After a reliable, privacy-reviewed device-binding approach is implemented, the Free allowance can be reviewed for a return to 5 minutes per physical device.
 - Basic: ₹100/month, 60 minutes per billing month, image upscaler enabled.
 - Premium: ₹200/month, 140 minutes per billing month, image upscaler enabled.
 - All plans use the same 22 prepared reference voices and the same voice-generation features.
