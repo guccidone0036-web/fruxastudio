@@ -14,6 +14,10 @@ class DatabaseContractTests(unittest.TestCase):
         self.assertIn("free_device_lifetime_audio_quota_exceeded", SQL)
         self.assertIn("claim_fruxa_device", SQL)
         self.assertIn("device_hash = p_device_hash", SQL)
+        self.assertIn("billing_alert_sent_at", SQL)
+        self.assertIn("billing_pause_reason", SQL)
+        self.assertIn("last_seen_at", SQL)
+        self.assertIn("email text", SQL)
 
     def test_compute_pause_is_25_usd_and_not_claimed_as_provider_hard_cap(self):
         self.assertIn("default 25.000000", SQL)
