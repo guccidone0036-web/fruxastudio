@@ -1,0 +1,54 @@
+# Fruxa Studio Modal Backend
+
+This folder is the isolated Modal migration target. It does not replace the existing Hugging Face prototype, modify the live frontend, or deploy anything.
+
+## Product rules
+
+- Use the dedicated Hindi Chatterbox model and only the 22 Fruxa Studio reference recordings.
+- Preserve the selected natural-sounding baseline: exaggeration 0.35, CFG weight 0.5, temperature 0.1, random seed 4.
+- A single user action may submit a long script (target: 30–40 minutes of final audio). The backend may split inference into bounded chunks and combine them into one result.
+- Keep emotion selection as an explicit feature flag until voice-by-voice tests show which controls reliably affect emotion. Do not claim that exaggeration is a semantic emotion control.
+- Never log submitted scripts or generated audio.
+- Require authenticated server-side identity before generation. Enforce monthly per-account duration entitlements server-side; never trust plan or quota values sent by the browser.
+- Plan entitlements:
+  - Free: 5 minutes of voice generation; no image upscaler.
+  - Basic: ₹100/month, 60 minutes of voice generation; image upscaler enabled.
+  - Premium: ₹200/month, 140 minutes of voice generation; image upscaler enabled.
+- Keep plan checks and image-upscaler access in the trusted backend, not in client-only UI logic.
+
+## Compute budget protection
+
+- The application must stop accepting new generation jobs when verified current-month Modal compute usage reaches $25.
+- Attempt to let already-running jobs finish before pausing new work.
+- Resume only after the next monthly credit period and a fresh usage check.
+- A warning threshold is intentionally not hard-coded yet; it needs the owner's confirmation.
+- This application-side guard is not a guaranteed provider billing cap. Configure a provider-side workspace budget/spend limit where available, monitor the Modal dashboard, and have an adult account owner review billing settings. Active jobs, reporting delays, and non-compute charges can cause overshoot.
+
+## Intended architecture
+
+1. Existing Fruxa Studio frontend authenticates users with Google sign-in.
+2. Trusted backend verifies the identity token and obtains the stable provider subject ID.
+3. Trusted entitlement service checks the plan, remaining monthly audio minutes, and global compute stop state.
+4. A job API accepts one long script, selected voice, and supported options; it returns a job ID immediately.
+5. GPU workers process bounded text chunks, preserve order, combine the audio, and store the result in approved storage.
+6. The client polls job status and downloads the combined audio after authorization.
+7. Usage is charged to the account only after successful generation, using actual generated audio duration and an idempotent job record.
+
+## Safety and reliability requirements
+
+- Do not rely on disposable-email blocking as the sole duplicate-account control. Use the Google identity subject ID, rate limits, and abuse monitoring; no email-only method guarantees one human per account.
+- Do not expose Modal credentials, storage credentials, or privileged service keys to the browser.
+- Do not deploy or connect this backend to the live site until model tests, quota tests, security review, and owner approval are complete.
+- Test all 22 reference voices individually. Listing a voice does not guarantee its quality or compatibility.
+- Preserve failed-job status and avoid charging a user's audio quota for failed jobs.
+- Apply bounded concurrency and request-size limits to protect compute spend.
+
+## Migration status
+
+- [x] Existing Hugging Face prototype inspected.
+- [ ] Modal worker implementation.
+- [ ] Long-job API and status handling.
+- [ ] Trusted authentication and per-user quota enforcement.
+- [ ] Monthly compute-usage guard and provider-side budget review.
+- [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
+- [ ] Owner approval before any deployment or live integration.
