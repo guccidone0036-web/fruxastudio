@@ -11,14 +11,14 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - Never log submitted scripts or generated audio.
 - Require authenticated server-side identity before generation. Enforce monthly per-account duration entitlements server-side; never trust plan or quota values sent by the browser.
 - Plan entitlements:
-  - Free: 5 minutes of voice generation; no image upscaler.
-  - Basic: ₹100/month, 60 minutes of voice generation; image upscaler enabled.
-  - Premium: ₹200/month, 140 minutes of voice generation; image upscaler enabled.
+  - Free: 5 minutes total per account (lifetime); no image upscaler.
+  - Basic: ₹100/month, 60 minutes of voice generation per billing month; image upscaler enabled.
+  - Premium: ₹200/month, 140 minutes of voice generation per billing month; image upscaler enabled.
 - Keep plan checks and image-upscaler access in the trusted backend, not in client-only UI logic.
 
 ## Compute budget protection
 
-- The application must stop accepting new generation jobs when verified current-month Modal compute usage reaches $25.
+- The application must stop accepting new generation jobs when verified current-month Modal compute usage reaches $25 USD, preserving the intended $5 USD buffer from the $30 credit target.
 - Attempt to let already-running jobs finish before pausing new work.
 - Resume only after the next monthly credit period and a fresh usage check.
 - A warning threshold is intentionally not hard-coded yet; it needs the owner's confirmation.
