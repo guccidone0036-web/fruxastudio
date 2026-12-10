@@ -6,7 +6,7 @@ Fruxa's script-privacy requirement. Enable only after a reviewed privacy-safe de
 authenticated job reservation, provider billing guard, and private audio delivery exist.
 """
 from http.server import BaseHTTPRequestHandler
-from _shared import send_json
+from fruxa_api_shared import send_json
 
 
 class handler(BaseHTTPRequestHandler):
