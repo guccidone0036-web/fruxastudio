@@ -47,8 +47,10 @@ Set these in the Vercel project only after an authorized account owner reviews t
 ## Local checks
 
 ```bash
-python -m py_compile api/_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
+python -m py_compile fruxa_api_shared.py api/config.py api/me.py api/tts.py modal-backend/worker.py
+python -c "import api.config, api.me, api.tts"
 python -m unittest discover -s modal-backend/tests -v
+python -m unittest discover -s tests -v
 python tests/check_frontend.py
 ```
 
