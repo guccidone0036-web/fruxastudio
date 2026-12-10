@@ -6,7 +6,6 @@ revoke all on schema private from public, anon, authenticated;
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   plan text not null default 'free' check (plan in ('free', 'basic', 'premium')),
-  free_seconds_used integer not null default 0 check (free_seconds_used >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -37,6 +36,8 @@ create table if not exists public.generation_jobs (
 
 create index if not exists generation_jobs_user_month_idx
   on public.generation_jobs (user_id, month_start, status);
+create index if not exists generation_jobs_device_status_idx
+  on public.generation_jobs (device_hash, status);
 
 -- One lifetime free allowance per persistent browser-profile token, shared across accounts.
 -- Only a SHA-256 hash is stored; no device fingerprint or IP address is collected.
@@ -148,7 +149,6 @@ declare
   v_plan text;
   v_audio_limit integer;
   v_used_audio integer;
-  v_free_used integer;
   v_reserved_audio integer;
   v_device_used integer;
   v_job_id uuid;
@@ -165,7 +165,7 @@ begin
     raise exception 'invalid_usage_month';
   end if;
 
-  select plan, free_seconds_used into v_plan, v_free_used
+  select plan into v_plan
   from public.profiles
   where user_id = p_user_id
   for update;
