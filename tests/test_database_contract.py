@@ -7,7 +7,7 @@ SQL = (ROOT / "supabase" / "migrations" / "20261210_fruxa_core.sql").read_text(e
 
 class DatabaseContractTests(unittest.TestCase):
     def test_plan_limits_match_product_terms(self):
-        self.assertIn("when 'free' then 300", SQL)
+        self.assertIn("when 'free' then 120", SQL)
         self.assertIn("when 'basic' then 3600", SQL)
         self.assertIn("when 'premium' then 8400", SQL)
         self.assertIn("device_free_usage", SQL)
