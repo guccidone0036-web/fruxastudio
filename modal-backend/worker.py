@@ -113,9 +113,9 @@ def _pause_and_alert(reason: str) -> None:
 
 
 def assert_compute_allowed() -> None:
-    query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"paused,billing_pause_reason","limit":"1"})
+    query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"manual_enabled,paused,billing_pause_reason","limit":"1"})
     rows = _admin_request("compute_budget?" + query)
-    if not isinstance(rows, list) or not rows or rows[0].get("paused") is not False:
+    if not isinstance(rows, list) or not rows or rows[0].get("manual_enabled") is not True or rows[0].get("paused") is not False:
         raise RuntimeError("Fruxa voice generation paused or billing guard unavailable.")
     try:
         summary = modal.Workspace.from_context().billing.summary()
