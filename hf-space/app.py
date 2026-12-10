@@ -56,7 +56,7 @@ CHUNK_CHARS = 220
 def get_model():
     global MODEL
     if MODEL is None:
-        MODEL = ChatterboxTTS.from_pretrained(DEVICE)
+        MODEL = ChatterboxTTS.from_pretrained(device=DEVICE)
     return MODEL
 
 
