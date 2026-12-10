@@ -28,7 +28,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 
 - Modal runs the GPU worker and is the planned compute host. We are not creating or paying for a Hugging Face Space, Gradio app, or Hugging Face Docker runtime.
 - The current pinned Hindi inference source is downloaded from the public Hindi Chatterbox Space repository during Modal image build, but its app is not launched and Gradio is not installed. This is source-code retrieval, not hosted compute.
-- The Hindi model card documents a dedicated Hindi single-language fine-tune (`t3_hi.safetensors`) with multilingual vocabulary shape 2454 and S3 speech vocabulary shape 8194. The pinned Hindi demo revision (`5a7cd18ff7af225a73c213e4d602ec8cf3b68ff6`) was checked: its `app.py` imports `ChatterboxTTS` from `chatterbox.src.chatterbox.tts`, loads it with `ChatterboxTTS.from_pretrained(DEVICE)` where `DEVICE` is CUDA when available, and calls `generate()` without a `language_id` argument. This dedicated Hindi single-language fine-tune uses that single-language API; the worker now matches it. A real Modal load/generation test remains unverified.
+- The Hindi model card documents a dedicated Hindi single-language fine-tune (`t3_hi.safetensors`) with multilingual vocabulary shape 2454 and S3 speech vocabulary shape 8194. The Hindi inference code is pinned to commit `7419a0506e0ea8ec4ed3ea8426df1c0363a7a6e5`. That commit updates `tts.py` to use `ResembleAI/Chatterbox-Multilingual-hi` for the Hindi T3 checkpoint and V3 S3Gen checkpoint, while reusing shared base assets from `ResembleAI/chatterbox`. The demo app imports `ChatterboxTTS` from `chatterbox.src.chatterbox.tts`, loads it with `ChatterboxTTS.from_pretrained(DEVICE)` where `DEVICE` is CUDA when available, and calls `generate()` without a `language_id` argument. The worker now matches this single-language Hindi API. A real Modal load/generation test remains unverified.
 - The Modal Volume `fruxa-model-cache` is wired to cache Hugging Face Hub downloads, but that cache wiring alone does not prove the correct Hindi checkpoint is being downloaded. No Hugging Face GPU/Space subscription is part of this design.
 - This still uses the public model repository as the initial download source. Removing that download dependency entirely would require a separate license and storage review before mirroring model files.
 
@@ -61,6 +61,7 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - [ ] Modal workspace/account setup and a verified usage source for the $25 stop guard (not implemented; worker must only be called through a trusted gate).
 - [x] Match the pinned Hindi demo loader and single-language `generate()` call (no `language_id` argument).
 - [x] Verify the pinned source revision uses the same Hindi loader and single-language inference API.
+- [ ] Pin immutable revisions for the Hindi and shared base model-weight repositories; the current `from_pretrained()` code downloads model assets from their default revisions.
 - [ ] Run a controlled Modal model-load and short audio test with owner-approved compute.
 - [ ] Test all 22 voices and measure real GPU cost per generated audio minute.
 - [ ] Owner approval before any deployment or live integration.
