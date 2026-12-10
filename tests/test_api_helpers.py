@@ -47,6 +47,12 @@ class ApiHelperTests(unittest.TestCase):
         Request.headers = {"X-Fruxa-Device-Id":"not-a-device-id"}
         self.assertIsNone(shared.device_hash(Request()))
 
+    def test_admin_config_requires_service_role_key(self):
+        with patch.dict(os.environ, {"SUPABASE_URL":"https://example.supabase.co","SUPABASE_ANON_KEY":"anon","SUPABASE_SERVICE_ROLE_KEY":"service"}, clear=False):
+            self.assertEqual(shared.admin_config(), ("https://example.supabase.co","service"))
+        with patch.dict(os.environ, {"SUPABASE_URL":"https://example.supabase.co","SUPABASE_ANON_KEY":"anon","SUPABASE_SERVICE_ROLE_KEY":""}, clear=False):
+            self.assertIsNone(shared.admin_config())
+
     def test_rest_select_has_table_allowlist(self):
         with self.assertRaises(ValueError):
             shared.rest_select("https://example.supabase.co","anon","token","auth.users",{})
