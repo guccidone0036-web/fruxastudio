@@ -103,7 +103,7 @@
       thead.append(head);table.append(thead);const tbody=document.createElement("tbody");
       (data.users||[]).forEach(user=>{const tr=document.createElement("tr");const mins=Math.floor(Number(user.generated_seconds||0)/60);
         [user.email||"—",user.plan||"free",Math.floor(mins/60)+" hr "+(mins%60)+" min",user.last_seen_at?new Date(user.last_seen_at).toLocaleString():"Not yet active"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.style.cssText="padding:8px;border-bottom:1px solid var(--line)";tr.append(td);});tbody.append(tr);
-      });table.append(tbody);$("ownerTable").replaceChildren(table);setStatus(status,"Stats updated. Total time saved monthly usage ka sum hai.");
+      });table.append(tbody);$("ownerTable").replaceChildren(table);setStatus(status,"Stats updated. Total completed generation jobs ka sum hai.");
     } catch(error) { setStatus(status,error.message||"Owner stats error.",true); }
   }
   function parseSpeakers(text) {
