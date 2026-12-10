@@ -51,6 +51,14 @@ This folder is the isolated Modal migration target. It does not replace the exis
 - Preserve failed-job status and avoid charging a user's audio quota for failed jobs.
 - Apply bounded concurrency and request-size limits to protect compute spend.
 
+## Privacy and billing gates before any real generation
+
+- Important Modal retention detail: Modal's published security documentation says Function inputs and outputs can be retained for up to 7 days. This worker currently receives the user's script as a Modal Function input. That conflicts with the project's no-script-retention requirement. Do not send real user scripts or deploy this worker until the request path is redesigned for an acceptable retention policy, or the owner explicitly revises the policy after reviewing Modal's terms.
+- The worker writes generated WAV files to a persistent Modal Volume. A private, authenticated download path and automatic deletion/retention policy are not implemented yet.
+- The application-level global compute ledger is set to pause new jobs at **$25 USD per UTC month**, leaving the intended **$5 USD buffer** from the $30 credit target. This is not a provider-side hard spending cap and cannot guarantee zero out-of-pocket charges.
+- The SQL migration is a repository artifact only. It has not been applied to the hosted Supabase project, and no live schema or auth settings have been changed.
+- The current browser UI and legacy API still contain prototype-only localStorage login, Fish Audio key entry, and browser-stored GitHub token flows. They must be replaced before the live site is switched to this backend.
+
 ## Migration status
 
 - [x] Existing Hugging Face prototype inspected.
