@@ -15,7 +15,7 @@ Mobile-friendly Hindi multi-speaker voice studio. The active development branch 
 
 ## Current implementation status
 
-- The static frontend now uses Supabase Google OAuth rather than a localStorage username/password mock.
+- The static frontend now uses Supabase Google OAuth rather than a localStorage username/password mock. Legacy Fish Audio, browser-token backup, canvas-upscaler and Hugging Face Space prototype files have been removed from this working branch.
 - `/api/config` returns only the public Supabase URL and anon key from server environment variables.
 - `/api/me` validates the Supabase access token and reads the user's plan and usage through RLS-protected queries.
 - `/api/tts` is deliberately fail-closed. It does not accept scripts or invoke Modal until privacy, cost reservation, and private delivery safeguards are implemented.
