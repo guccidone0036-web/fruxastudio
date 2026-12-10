@@ -27,13 +27,13 @@ class handler(BaseHTTPRequestHandler):
                 {"select": "user_id,email,plan,created_at,last_seen_at", "order": "created_at.desc"},
             )
             usage_rows = rest_admin_select(
-                base_url, service_key, "monthly_usage",
-                {"select": "user_id,generated_seconds"},
+                base_url, service_key, "generation_jobs",
+                {"select": "user_id,actual_audio_seconds,status", "status": "eq.succeeded"},
             )
             totals = {}
             for row in usage_rows:
                 uid = row.get("user_id")
-                totals[uid] = totals.get(uid, 0) + int(row.get("generated_seconds") or 0)
+                totals[uid] = totals.get(uid, 0) + int(row.get("actual_audio_seconds") or 0)
             cutoff = datetime.now(timezone.utc) - timedelta(days=30)
             users = []
             total_seconds = 0
