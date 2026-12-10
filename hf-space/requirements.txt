@@ -12,3 +12,4 @@ silero-vad==5.1.2
 conformer==0.3.2
 safetensors
 spaces
+chatterbox-tts==0.1.7
