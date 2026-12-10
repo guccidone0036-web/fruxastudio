@@ -28,8 +28,8 @@ This folder is the isolated Modal migration target. It does not replace the exis
 
 - Modal runs the GPU worker and is the planned compute host. We are not creating or paying for a Hugging Face Space, Gradio app, or Hugging Face Docker runtime.
 - The current pinned Hindi inference source is downloaded from the public Hindi Chatterbox Space repository during Modal image build, but its app is not launched and Gradio is not installed. This is source-code retrieval, not hosted compute.
-- The dedicated Hindi model checkpoints are published in a public model repository. Modal downloads them for inference; no Hugging Face GPU/Space subscription is part of this design.
-- If the owner later wants zero Hugging Face download dependency, the model files can be mirrored into an owner-controlled Modal Volume after checking model license and storage size. The Hindi checkpoint is roughly 2.1 GB, so this should be done deliberately.
+- The dedicated Hindi model checkpoints are downloaded for inference into a persistent Modal Volume named `fruxa-model-cache`; later worker containers reuse the cached files. No Hugging Face GPU/Space subscription is part of this design.
+- This still uses the public model repository as the initial download source. Removing that download dependency entirely would require a separate license and storage review before mirroring model files.
 
 ## Intended architecture
 
