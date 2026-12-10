@@ -3,11 +3,16 @@
 This is not a public API. Do not expose it until authentication, quota,
 compute-budget monitoring, storage access controls, and tests are complete.
 """
+import base64
+import json
 import os
 import random
 import re
 import tempfile
+import urllib.parse
+import urllib.request
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import modal
@@ -77,6 +82,78 @@ image = (
     )
 )
 
+def _current_month_start() -> str:
+    return datetime.now(timezone.utc).date().replace(day=1).isoformat()
+
+def _admin_request(path: str, method: str = "GET", payload: dict | None = None):
+    base = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not base.startswith("https://") or not key:
+        raise RuntimeError("Billing guard is not configured; generation is blocked.")
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(base + "/rest/v1/" + path, data=data, headers={
+        "apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json",
+        "Accept": "application/json", "Prefer": "return=representation",
+    }, method=method)
+    with urllib.request.urlopen(request, timeout=12) as response:
+        raw = response.read()
+    return json.loads(raw.decode("utf-8")) if raw else None
+
+def assert_compute_allowed() -> None:
+    query = urllib.parse.urlencode({"month_start":"eq." + _current_month_start(),"select":"paused,billing_pause_reason","limit":"1"})
+    rows = _admin_request("compute_budget?" + query)
+    if not isinstance(rows, list) or not rows or rows[0].get("paused") is not False:
+        raise RuntimeError("Fruxa voice generation paused or billing guard unavailable.")
+
+def _send_owner_gmail_alert(subject: str, body: str) -> bool:
+    owner = os.environ.get("FRUXA_OWNER_EMAIL", "").strip()
+    client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
+    client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "")
+    refresh_token = os.environ.get("GMAIL_REFRESH_TOKEN", "")
+    if not all((owner, client_id, client_secret, refresh_token)): return False
+    token_req = urllib.request.Request("https://oauth2.googleapis.com/token", data=urllib.parse.urlencode({
+        "client_id":client_id,"client_secret":client_secret,"refresh_token":refresh_token,"grant_type":"refresh_token"
+    }).encode("utf-8"), headers={"Content-Type":"application/x-www-form-urlencoded"}, method="POST")
+    with urllib.request.urlopen(token_req, timeout=12) as response:
+        access_token = json.loads(response.read().decode("utf-8"))["access_token"]
+    raw_message = ("To: " + owner + "\r\nSubject: " + subject + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body).encode("utf-8")
+    raw = base64.urlsafe_b64encode(raw_message).decode("ascii").rstrip("=")
+    send_req = urllib.request.Request("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        data=json.dumps({"raw":raw}).encode("utf-8"), headers={"Authorization":"Bearer " + access_token,"Content-Type":"application/json"}, method="POST")
+    with urllib.request.urlopen(send_req, timeout=12) as response: response.read()
+    return True
+
+def _pause_compute_budget(reason: str) -> bool:
+    month = _current_month_start()
+    query = urllib.parse.urlencode({"month_start":"eq." + month,"select":"billing_alert_sent_at","limit":"1"})
+    rows = _admin_request("compute_budget?" + query)
+    alerted = bool(rows and rows[0].get("billing_alert_sent_at"))
+    pause = {"paused":True,"billing_pause_reason":reason[:300],"updated_at":datetime.now(timezone.utc).isoformat()}
+    if rows:
+        _admin_request("compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + month}),"PATCH",pause)
+    else:
+        _admin_request("compute_budget","POST",{"month_start":month,"cap_usd":25,"used_usd":0,"reserved_usd":0,**pause})
+    return alerted
+
+@app.function(schedule=modal.Cron("*/5 * * * *"), cpu=1, memory=1024, timeout=90, max_containers=1)
+def monitor_modal_billing():
+    """Pause Fruxa when billed cost appears or billing status cannot be verified."""
+    reason = None
+    try:
+        summary = modal.Workspace.from_context().billing.summary()
+        billed_cost = float(summary.billed_cost)
+        if billed_cost > 0:
+            reason = "Modal reports non-zero billed cost this cycle: $" + format(billed_cost, ".4f")
+    except Exception:
+        reason = "Modal billing summary could not be verified; fail-closed pause applied."
+    if not reason: return {"status":"within_included_credits"}
+    already_alerted = _pause_compute_budget(reason)
+    if not already_alerted and _send_owner_gmail_alert("Fruxa Studio: voice generation paused for billing safety",
+        reason + "\n\nNew voice jobs have been paused. Ask the account owner to review Modal Usage & Billing and the Workspace spend limit before any restart."):
+        _admin_request("compute_budget?" + urllib.parse.urlencode({"month_start":"eq." + _current_month_start()}),
+            "PATCH", {"billing_alert_sent_at":datetime.now(timezone.utc).isoformat()})
+    return {"status":"paused","reason":reason}
+
 def split_text(text: str, max_chars: int = CHUNK_CHARS) -> list[str]:
     sentences = re.split(r"(?<=[।.!?])\s+", text)
     chunks, current = [], ""
@@ -133,6 +210,7 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
         raise ValueError("Script exceeds the provisional safety limit.")
     if voice_name not in VOICE_FILES:
         raise ValueError("Unknown reference voice.")
+    assert_compute_allowed()
 
     # This worker is intentionally not a public endpoint. A trusted API must
     # authenticate the user, check their plan/quota, and check the global $25
@@ -161,6 +239,7 @@ def generate_to_volume(text: str, voice_name: str, job_id: str | None = None) ->
 
     audio_parts = []
     for part in split_text(text):
+        assert_compute_allowed()
         wav = model.generate(
             part,
             audio_prompt_path=str(reference_path),
