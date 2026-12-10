@@ -23,7 +23,7 @@ def load_split_text():
         if isinstance(item, ast.FunctionDef) and item.name == "split_text"
     )
     module = ast.Module(body=[node], type_ignores=[])
-    namespace = {"re": re}
+    namespace = {"re": re, "CHUNK_CHARS": 220}
     exec(compile(module, str(WORKER), "exec"), namespace)
     return namespace["split_text"]
 
